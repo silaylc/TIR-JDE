@@ -1,0 +1,54 @@
+# Stage 1 (B): SOT ağırlığı + yeni P2 dalı, BSB'de tek koşu, tüm ağ eğitilebilir. Kod: configs/model/common_detector.yaml
+# Plan: "TIR-JDE Final Eğitim Kararları" (8 Aralık 2026). Değerler 'karar verildi' ile kesinleşir.
+model:
+  detector:
+    arch: yolov12l
+    init: sot                   # SOT_yolov12l.pt, SHA-256 doğrulanır
+    p2: true                    # SOT'a stride-4 dal eklenir (tir_jde/detector/p2.py), P3/P4/P5 çıkışları değişmez
+    box_loss: ultralytics       # CIoU (SSQ bu koşuda kapalı)
+    epochs: 15                  # smoke/zaman koruması: 2,4 saat/epoch aşılırsa 12 (entrypoint kuralı)
+    batch: 8                    # A2000'e göre başlangıç; OOM olursa entrypoint yarıya indirir (nbs 64 ile etkin batch sabit)
+    imgsz: 960
+    workers: 8
+    frame_step: 2               # süre aşılırsa entrypoint 3'e düşürür
+    val_frame_step: 10          # epoch sonu hızlı detector val'i; tam val HOTA ayrı süreçte
+    resume: false               # kesintide entrypoint true yapar
+    guards:
+      max_epoch_hours: 2.4
+      check_iter: 150
+    extra:
+      single_cls: true
+      multi_scale: false
+      amp: true
+      optimizer: SGD
+      lr0: 0.01
+      lrf: 0.01
+      cos_lr: false
+      momentum: 0.937
+      weight_decay: 0.0005
+      nbs: 64
+      warmup_epochs: 1.5
+      warmup_momentum: 0.8
+      warmup_bias_lr: 0.1
+      patience: 20              # epochs <= 15: erken durdurma fiilen kapalı
+      save_period: 1            # her epoch ayrı checkpoint (best_hota.pt seçimi için)
+      mosaic: 1.0
+      close_mosaic: 3
+      scale: 0.5
+      translate: 0.1
+      fliplr: 0.5
+      flipud: 0.0
+      degrees: 0.0
+      shear: 0.0
+      perspective: 0.0
+      hsv_h: 0.0
+      hsv_s: 0.0
+      hsv_v: 0.0
+      mixup: 0.0
+      copy_paste: 0.0
+      box: 7.5
+      cls: 0.5
+      dfl: 1.5
+      conf: 0.01
+      iou: 0.7
+      max_det: 300

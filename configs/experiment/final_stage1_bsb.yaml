@@ -1,0 +1,3 @@
+# Stage 1: SOT'lu YOLOv12-L + P2, 960 px. python -m tir_jde.pipeline train-detector final_stage1_bsb seed=0
+defaults: [base, data/bsb, model/common_detector, setting/final_stage1]
+name: final_stage1_bsb

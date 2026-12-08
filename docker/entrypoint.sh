@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Stage 1 (B): SOT + P2. Komutlar: train | resume | shell
+# train: ön kontroller ve epoch süresi ölçümü eğitimin içinde; kural (karar tablosu) otomatik uygulanır.
+set -uo pipefail
+source /opt/conda/etc/profile.d/conda.sh && conda activate sb
+cd /workspace/tir-jde
+export TIRJDE_WORK="${TIRJDE_WORK:-/out}" TIRJDE_BASELINES="${TIRJDE_BASELINES:-/out/baselines}"
+mkdir -p "$TIRJDE_WORK" "$TIRJDE_BASELINES"
+STATE="$TIRJDE_WORK/stage1_state.env"
+EXP=final_stage1_bsb
+
+run() {  # epochs step batch max_hours resume
+  local marker; marker="$(mktemp)"
+  python -m tir_jde.pipeline train-detector "$EXP" seed=0 \
+    model.detector.epochs="$1" model.detector.frame_step="$2" model.detector.batch="$3" \
+    model.detector.guards.max_epoch_hours="$4" model.detector.resume="$5"
+  local code=$?
+  GUARD="$(find "$TIRJDE_WORK" -name guard.json -newer "$marker" 2>/dev/null | head -1)"
+  rm -f "$marker"
+  return $code
+}
+
+reason() { python - "$1" <<'PY'
+import json,sys
+try: d=json.load(open(sys.argv[1])); print(d["reason"], d.get("info",{}).get("projected_epoch_hours",""))
+except Exception: print("none ")
+PY
+}
+
+case "${1:-train}" in
+  train|resume)
+    EPOCHS=15; STEP=2; BATCH="${BATCH:-8}"; MAXH=2.4; RESUME=false
+    [ "$1" = resume ] && [ -f "$STATE" ] && source "$STATE" && RESUME=true
+    for attempt in 1 2 3 4 5 6; do
+      echo "[docker] deneme $attempt: epochs=$EPOCHS frame_step=$STEP batch=$BATCH max_epoch_h=$MAXH resume=$RESUME"
+      printf 'EPOCHS=%s\nSTEP=%s\nBATCH=%s\nMAXH=%s\n' "$EPOCHS" "$STEP" "$BATCH" "$MAXH" > "$STATE"
+      GUARD=""
+      run "$EPOCHS" "$STEP" "$BATCH" "$MAXH" "$RESUME" && { echo "[docker] eğitim bitti"; exit 0; }
+      read -r WHY HOURS <<<"$(reason "$GUARD")"
+      case "$WHY" in
+        oom)  BATCH=$((BATCH/2)); [ "$BATCH" -lt 2 ] && { echo "[docker] OOM: batch 2'de bile sığmadı"; exit 1; }
+              RESUME=false ;;
+        time) if python -c "import sys; sys.exit(0 if float('$HOURS')<=3.0 and $EPOCHS==15 else 1)"; then
+                EPOCHS=12; MAXH=3.0
+              else EPOCHS=12; STEP=3; MAXH=0; fi
+              RESUME=false ;;
+        nan|preflight) echo "[docker] DURDU ($WHY): $GUARD"; exit 2 ;;
+        *)    echo "[docker] beklenmeyen çıkış; 'resume' ile last.pt'den devam edilebilir"; exit 3 ;;
+      esac
+    done
+    echo "[docker] deneme sınırı doldu"; exit 4 ;;
+  shell) exec bash ;;
+  *) exec "$@" ;;
+esac

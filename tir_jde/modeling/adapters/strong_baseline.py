@@ -30,15 +30,39 @@ class StrongBaselineAdapter(Adapter):
     # ------------------------------------------------------------------ train
     def _model_spec(self) -> str:
         det = self.model_cfg["detector"]
-        return self.init_weights() or f"ultralytics/cfg/models/v12/{det['arch']}.yaml"
+        weights = self.init_weights()
+        if weights and det.get("p2"):
+            return self.p2_checkpoint(weights)
+        return weights or f"ultralytics/cfg/models/v12/{det['arch']}.yaml"
+
+    def p2_checkpoint(self, weights: str) -> str:
+        """SOT weights + new P2 branch as a standard checkpoint (built once per run, P3/P4/P5 outputs checked)."""
+        out = self.run_dir / "p2_init.pt"
+        if not out.exists():
+            det = self.model_cfg["detector"]
+            self._run_job({
+                "mode": "build_p2", "lib_root": str(self.yolo_dir), "cwd": str(self.yolo_dir),
+                "p2_module": str(Path(__file__).resolve().parents[2] / "detector" / "p2.py"),
+                "weights": weights, "out": str(out), "seed": self.cfg.get("seed", 0), "imgsz": det["imgsz"],
+            }, "build_p2")
+        return str(out)
 
     def detector_job(self) -> dict:
         det = self.model_cfg["detector"]
-        return {
+        model_spec = self._model_spec()
+        last = self.run_dir / "detector" / "train" / "weights" / "last.pt"
+        resume = bool(det.get("resume")) and last.exists()
+        guards = dict(det.get("guards") or {})
+        if guards:
+            guards["report"] = str(self.run_dir / "guard" / "guard.json")
+            guards["expect_p2"] = bool(det.get("p2"))
+        job = {
             "mode": "train",
             "lib_root": str(self.yolo_dir),
             "cwd": str(self.yolo_dir),
-            "model": self._model_spec(),
+            "model": str(last) if resume else model_spec,
+            "guards": guards or None,
+            "p2_module": str(Path(__file__).resolve().parents[2] / "detector" / "p2.py") if det.get("p2") else None,
             "box_loss": det.get("box_loss", "ultralytics"),  # "dist_ssq": Dist-Tracker's loss (common detector)
             "train_args": {
                 "data": str(self.detector_data_yaml()),
@@ -56,8 +80,10 @@ class StrongBaselineAdapter(Adapter):
                 "exist_ok": True,
                 # extra Ultralytics arguments, only for short checks (e.g. the smoke test)
                 **(det.get("extra") or {}),
+                **({"resume": True} if resume else {}),
             },
         }
+        return job
 
     def reid_config(self) -> Path:
         """The authors' SBS-S50 config, fetched from their Hugging Face repo if missing."""
