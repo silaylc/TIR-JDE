@@ -30,7 +30,7 @@ model:
       warmup_epochs: 1.5
       warmup_momentum: 0.8
       warmup_bias_lr: 0.1
-      patience: 20              # epochs <= 15: erken durdurma fiilen kapalı
+      patience: 12              # fitness (mAP) 12 epoch iyileşmezse durur; 15 epoch'ta pratikte yalnızca erken bozulmada tetiklenir
       save_period: 1            # her epoch ayrı checkpoint (best_hota.pt seçimi için)
       mosaic: 1.0
       close_mosaic: 3
