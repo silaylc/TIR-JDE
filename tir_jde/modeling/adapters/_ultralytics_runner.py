@@ -65,6 +65,107 @@ def _check_weights_match_code(model) -> None:
     print(f"[runner] ağırlık-kod uyumu tamam: {len(loaded)} tensör", flush=True)
 
 
+GUARD_EXIT = {"time": 42, "oom": 43, "nan": 44, "preflight": 45}
+
+
+class GuardStop(RuntimeError):
+    """Raised by a guard; the runner writes the guard report and exits with the matching code."""
+
+    def __init__(self, kind: str, info: dict):
+        super().__init__(f"{kind}: {info}")
+        self.kind, self.info = kind, info
+
+
+def _load_p2_module(path: str):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("tir_p2", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _build_p2(job: dict) -> dict:
+    """SOT (or any detector) weights -> P2 checkpoint; P3/P4/P5 outputs are checked to be unchanged."""
+    _import_fork(job["lib_root"])
+    p2 = _load_p2_module(job["p2_module"])
+    v1, model = p2.build_p2(job["weights"], seed=job.get("seed", 0), imgsz=job.get("imgsz", 960), check=True)
+    out = p2.save_checkpoint(model, job["out"])
+    return {"p2_checkpoint": out}
+
+
+def _install_guards(model, job: dict) -> None:
+    """Fail-fast checks inside the training run (no separate smoke run):
+
+    - every batch: loss finite, otherwise abort (the last finished epoch's last.pt stays intact);
+    - first optimizer steps: P2 parameters changed; physical batch, accumulation, EMA, gradient clipping logged;
+    - iterations 30..check_iter: projected epoch time; above ``max_epoch_hours`` the run stops early so the
+      caller can restart with the fallback settings (epochs / frame_step)."""
+    import math as _m
+    import inspect
+
+    g = job.get("guards") or {}
+    report = Path(g["report"]) if g.get("report") else None
+    state = {"t30": None, "snap": None, "checked": False, "prefixes": ()}
+
+    def write(name: str, data: dict) -> None:
+        if report is not None:
+            report.parent.mkdir(parents=True, exist_ok=True)
+            (report.parent / name).write_text(json.dumps(data, indent=2))
+
+    def on_train_start(trainer):
+        m = trainer.model
+        yaml_cfg = m.yaml
+        p2 = _load_p2_module(job["p2_module"]) if job.get("p2_module") else None
+        if p2 is not None and g.get("expect_p2", True):
+            state["prefixes"] = p2.p2_parameter_prefixes(yaml_cfg)
+            state["snap"] = {n: p.detach().clone() for n, p in m.named_parameters() if n.startswith(state["prefixes"])}
+            if not state["snap"]:
+                raise GuardStop("preflight", {"error": "P2 parametreleri bulunamadı", "prefixes": state["prefixes"]})
+        src = inspect.getsource(trainer.optimizer_step)
+        write("preflight.json", {
+            "batch_physical": trainer.batch_size, "accumulate": trainer.accumulate, "nbs": trainer.args.nbs,
+            "effective_batch": trainer.batch_size * trainer.accumulate,
+            "ema_enabled": trainer.ema is not None, "amp": bool(trainer.amp),
+            "grad_clip_in_source": "clip_grad_norm_" in src, "grad_clip_max_norm_10": "max_norm=10" in src,
+            "optimizer": type(trainer.optimizer).__name__,
+            "param_groups_lr": [pg["lr"] for pg in trainer.optimizer.param_groups],
+            "iterations_per_epoch": len(trainer.train_loader), "p2_params_tracked": len(state["snap"] or {}),
+        })
+
+    def on_train_batch_end(trainer):
+        it = state.setdefault("it", 0) + 1
+        state["it"] = it
+        li = trainer.loss_items
+        if li is not None and not all(_m.isfinite(float(v)) for v in li):
+            raise GuardStop("nan", {"iteration": it, "loss_items": [float(v) for v in li]})
+        if it == 30:
+            import time as _t
+
+            state["t30"] = _t.perf_counter()
+        check_iter = int(g.get("check_iter", 150))
+        if it == check_iter and state["t30"] is not None:
+            import time as _t
+
+            ips = (check_iter - 30) / (_t.perf_counter() - state["t30"])
+            hours = len(trainer.train_loader) / ips / 3600
+            data = {"iterations_per_s": ips, "iterations_per_epoch": len(trainer.train_loader),
+                    "projected_epoch_hours": hours, "max_epoch_hours": g.get("max_epoch_hours")}
+            write("time_check.json", data)
+            if g.get("max_epoch_hours") and hours > g["max_epoch_hours"]:
+                raise GuardStop("time", data)
+        if not state["checked"] and state["snap"] is not None and it >= trainer.accumulate + 2:
+            moved = sum(1 for n, p in trainer.model.named_parameters()
+                        if n in state["snap"] and not bool((p.detach() == state["snap"][n]).all()))
+            write("p2_update_check.json", {"tracked": len(state["snap"]), "changed": moved, "iteration": it})
+            if moved == 0:
+                raise GuardStop("preflight", {"error": "P2 parametreleri optimizer adımından sonra değişmedi"})
+            state["checked"] = True
+
+    model.add_callback("on_train_start", on_train_start)
+    model.add_callback("on_train_batch_end", on_train_batch_end)
+
+
 def _train(job: dict) -> dict:
     YOLO = _import_fork(job["lib_root"])
     model = YOLO(job["model"])
@@ -77,6 +178,8 @@ def _train(job: dict) -> dict:
         _dist_ssq_loss.patch()
         model.add_callback("on_train_epoch_start", _dist_ssq_loss.epoch_callback)
         model.add_callback("on_val_end", _dist_ssq_loss.strip_criterion)  # keeps checkpoints standard
+    if job.get("guards"):
+        _install_guards(model, job)
     model.train(**job["train_args"])
     save_dir = Path(model.trainer.save_dir)
     return {"save_dir": str(save_dir), "best": str(save_dir / "weights" / "best.pt")}
@@ -166,7 +269,22 @@ def _val(job: dict) -> dict:
 def main() -> None:
     job = json.loads(Path(sys.argv[1]).read_text())
     os.chdir(job.get("cwd", os.getcwd()))
-    result = {"train": _train, "track": _track, "val": _val}[job["mode"]](job)
+    modes = {"train": _train, "track": _track, "val": _val, "build_p2": _build_p2}
+    guard_report = (job.get("guards") or {}).get("report")
+    try:
+        result = modes[job["mode"]](job)
+    except GuardStop as stop:
+        if guard_report:
+            Path(guard_report).write_text(json.dumps({"reason": stop.kind, "info": stop.info}, indent=2))
+        print(f"[runner] GUARD {stop.kind}: {stop.info}", flush=True)
+        sys.exit(GUARD_EXIT[stop.kind])
+    except RuntimeError as err:  # CUDA out of memory
+        if "out of memory" in str(err).lower():
+            if guard_report:
+                Path(guard_report).write_text(json.dumps({"reason": "oom", "info": str(err)[:300]}, indent=2))
+            print("[runner] GUARD oom", flush=True)
+            sys.exit(GUARD_EXIT["oom"])
+        raise
     Path(job["result_file"]).write_text(json.dumps(result))
 
 

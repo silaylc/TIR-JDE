@@ -93,3 +93,19 @@ def build_p2(detector_weights, seed: int = 0, imgsz: int = 640, check: bool = Tr
             if (f1[i] - f2[i + 1]).abs().max().item() > 1e-4:
                 raise RuntimeError(f"P{i + 3} output differs from detector-v1: transfer is wrong")
     return v1, p2
+
+
+def save_checkpoint(p2, out_path):
+    """Saves the P2 model as a standard Ultralytics checkpoint (``YOLO(out_path).train(...)`` starts from it)."""
+    import torch
+
+    torch.save({"model": p2.float().cpu(), "train_args": {}, "epoch": -1, "best_fitness": None}, str(out_path))
+    return str(out_path)
+
+
+def p2_parameter_prefixes(yaml_cfg: dict) -> tuple:
+    """Names (by module position) of the parameters that are new in the P2 model: the extra A2C2f block and
+    Detect's P2 branch (``cv2.0`` / ``cv3.0``). Derived from the model yaml, not hard-coded indices."""
+    n = len(yaml_cfg["backbone"]) + len(yaml_cfg["head"])
+    detect, block = n - 1, n - 2
+    return (f"model.{block}.", f"model.{detect}.cv2.0.", f"model.{detect}.cv3.0.")
