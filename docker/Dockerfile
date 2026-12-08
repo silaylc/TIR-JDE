@@ -12,11 +12,13 @@ RUN git clone https://github.com/wish44165/YOLOv12-BoT-SORT-ReID /opt/sb && cd /
 WORKDIR /opt/sb/BoT-SORT/yolov12
 # Fork'un setup.py/pyproject'i yok: runner onu repodan sys.path ile içe aktarır (pip'li ultralytics KURULMAZ).
 # Yalnızca bağımlılıklar kurulur. numpy<2: torch 2.2.2 ile uyumlu.
-RUN pip install "numpy<2" opencv-python-headless pillow pyyaml requests scipy tqdm psutil py-cpuinfo pandas seaborn matplotlib ultralytics-thop timm==1.0.14 huggingface_hub safetensors
+RUN pip install "numpy<2" opencv-python-headless pillow pyyaml requests scipy tqdm psutil py-cpuinfo pandas seaborn matplotlib ultralytics-thop timm==1.0.14 huggingface_hub safetensors lap
 RUN pip install ninja packaging && MAX_JOBS=4 pip install flash-attn==2.7.3 --no-build-isolation
 WORKDIR /workspace
 COPY . /workspace/tir-jde
 RUN cd /workspace/tir-jde && pip install -e . && pip install pyyaml scipy mlflow python-dotenv typer loguru
+# Bağımlılık denetimi (GPU gerekmez): fork repodan gelmeli, eksik paket varsa build burada durur.
+RUN python -c "import sys; sys.path.insert(0,'/opt/sb/BoT-SORT/yolov12'); import numpy, ultralytics, flash_attn, lap, thop, cv2, scipy, pandas, seaborn, matplotlib, huggingface_hub, timm, mlflow, yaml, psutil, cpuinfo, tir_jde; assert ultralytics.__file__.startswith('/opt/sb/'), ultralytics.__file__; assert numpy.__version__.startswith('1.'), numpy.__version__; print('OK', ultralytics.__file__, numpy.__version__)"
 ENV SB_PYTHON=python BSB_ROOT=/data/bsb OUT_DIR=/out
 COPY docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
