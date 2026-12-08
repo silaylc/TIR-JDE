@@ -1,0 +1,21 @@
+# Stage 1: SOT-önceden eğitilmiş YOLOv12-L + P2 dedektör eğitimi.
+# İmaj SB yazarının YOLOv12 kodunu (a97bba3) sabitler; veri ve çıktı imajın dışında (volume).
+FROM pytorch/pytorch:2.2.2-cuda12.1-cudnn8-devel
+ARG SB_COMMIT=a97bba3252814543a48286b74ef182e731f38221
+ENV DEBIAN_FRONTEND=noninteractive PIP_NO_CACHE_DIR=1 PYTHONUNBUFFERED=1
+RUN apt-get update && apt-get install -y --no-install-recommends git ffmpeg libgl1 libglib2.0-0 && rm -rf /var/lib/apt/lists/*
+# Python 3.11 (SB ortamı) conda ile; torch 2.2.2 + flash-attn
+RUN conda create -y -n sb python=3.11 && conda clean -afy
+SHELL ["conda", "run", "--no-capture-output", "-n", "sb", "/bin/bash", "-c"]
+RUN pip install torch==2.2.2 torchvision==0.17.2 --index-url https://download.pytorch.org/whl/cu121
+RUN git clone https://github.com/wish44165/YOLOv12-BoT-SORT-ReID /opt/sb && cd /opt/sb && git checkout ${SB_COMMIT}
+WORKDIR /opt/sb/BoT-SORT/yolov12
+RUN pip install -e . && pip install ninja packaging && pip install flash-attn==2.7.3 --no-build-isolation
+WORKDIR /workspace
+COPY . /workspace/tir-jde
+RUN cd /workspace/tir-jde && pip install -e . && pip install pyyaml scipy mlflow python-dotenv typer loguru
+ENV SB_PYTHON=python BSB_ROOT=/data/bsb OUT_DIR=/out
+COPY docker/entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["stage1"]
