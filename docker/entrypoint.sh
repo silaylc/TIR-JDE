@@ -22,7 +22,9 @@ run() {  # epochs step batch max_hours resume
 
 reason() { python - "$1" <<'PY'
 import json,sys
-try: d=json.load(open(sys.argv[1])); print(d["reason"], d.get("info",{}).get("projected_epoch_hours",""))
+try:
+    d=json.load(open(sys.argv[1])); info=d.get("info")
+    print(d["reason"], info.get("projected_epoch_hours","") if isinstance(info, dict) else "")
 except Exception: print("none ")
 PY
 }
