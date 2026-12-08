@@ -10,7 +10,10 @@ SHELL ["conda", "run", "--no-capture-output", "-n", "sb", "/bin/bash", "-c"]
 RUN pip install torch==2.2.2 torchvision==0.17.2 --index-url https://download.pytorch.org/whl/cu121
 RUN git clone https://github.com/wish44165/YOLOv12-BoT-SORT-ReID /opt/sb && cd /opt/sb && git checkout ${SB_COMMIT}
 WORKDIR /opt/sb/BoT-SORT/yolov12
-RUN pip install -e . && pip install ninja packaging && pip install flash-attn==2.7.3 --no-build-isolation
+# Fork'un setup.py/pyproject'i yok: runner onu repodan sys.path ile içe aktarır (pip'li ultralytics KURULMAZ).
+# Yalnızca bağımlılıklar kurulur. numpy<2: torch 2.2.2 ile uyumlu.
+RUN pip install "numpy<2" opencv-python-headless pillow pyyaml requests scipy tqdm psutil py-cpuinfo pandas seaborn matplotlib ultralytics-thop timm==1.0.14 huggingface_hub safetensors
+RUN pip install ninja packaging && MAX_JOBS=4 pip install flash-attn==2.7.3 --no-build-isolation
 WORKDIR /workspace
 COPY . /workspace/tir-jde
 RUN cd /workspace/tir-jde && pip install -e . && pip install pyyaml scipy mlflow python-dotenv typer loguru
@@ -18,4 +21,4 @@ ENV SB_PYTHON=python BSB_ROOT=/data/bsb OUT_DIR=/out
 COPY docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 ENTRYPOINT ["/entrypoint.sh"]
-CMD ["stage1"]
+CMD ["train"]
