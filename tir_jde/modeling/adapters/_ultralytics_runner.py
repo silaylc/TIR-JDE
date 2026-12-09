@@ -154,10 +154,14 @@ def _install_guards(model, job: dict) -> None:
             write("time_check.json", data)
             if g.get("max_epoch_hours") and hours > g["max_epoch_hours"]:
                 raise GuardStop("time", data)
-        if not state["checked"] and state["snap"] is not None and it >= trainer.accumulate + 2:
+        # Not before iteration 100: in the first iterations the AMP GradScaler skips optimizer steps (its initial
+        # scale overflows) and the warmup learning rate of the weight groups is ~0, so nothing moves yet.
+        if not state["checked"] and state["snap"] is not None and it >= int(g.get("p2_check_iter", 100)):
             moved = sum(1 for n, p in trainer.model.named_parameters()
                         if n in state["snap"] and not bool((p.detach() == state["snap"][n]).all()))
-            write("p2_update_check.json", {"tracked": len(state["snap"]), "changed": moved, "iteration": it})
+            write("p2_update_check.json", {"tracked": len(state["snap"]), "changed": moved, "iteration": it,
+                                           "accumulate": int(trainer.accumulate),
+                                           "lr": [float(pg["lr"]) for pg in trainer.optimizer.param_groups]})
             if moved == 0:
                 raise GuardStop("preflight", {"error": "P2 parametreleri optimizer adımından sonra değişmedi"})
             state["checked"] = True
