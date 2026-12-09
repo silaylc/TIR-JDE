@@ -5,6 +5,8 @@ set -uo pipefail
 source /opt/conda/etc/profile.d/conda.sh && conda activate sb
 cd /workspace/tir-jde
 export TIRJDE_WORK="${TIRJDE_WORK:-/out}" TIRJDE_BASELINES="${TIRJDE_BASELINES:-/out/baselines}"
+# 12 GB'lık kartta parçalanma kaynaklı OOM'u azaltır
+export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
 mkdir -p "$TIRJDE_WORK" "$TIRJDE_BASELINES"
 STATE="$TIRJDE_WORK/stage1_state.env"
 EXP=final_stage1_bsb

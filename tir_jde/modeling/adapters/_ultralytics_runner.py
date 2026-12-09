@@ -266,6 +266,20 @@ def _val(job: dict) -> dict:
             "speed_ms": {k: float(v) for k, v in getattr(metrics, "speed", {}).items()}}
 
 
+def _oom_text(err: BaseException) -> str:
+    """Message of a CUDA out-of-memory error anywhere in the exception chain, else ''.
+
+    The fork's TaskAlignedAssigner catches ``torch.OutOfMemoryError``, which torch 2.2.2 does not have:
+    evaluating that ``except`` raises AttributeError while the real OOM error is still the ``__context__``."""
+    seen: set[int] = set()
+    while err is not None and id(err) not in seen:
+        seen.add(id(err))
+        if "out of memory" in str(err).lower():
+            return str(err)
+        err = err.__cause__ or err.__context__
+    return ""
+
+
 def main() -> None:
     job = json.loads(Path(sys.argv[1]).read_text())
     os.chdir(job.get("cwd", os.getcwd()))
@@ -278,10 +292,12 @@ def main() -> None:
             Path(guard_report).write_text(json.dumps({"reason": stop.kind, "info": stop.info}, indent=2))
         print(f"[runner] GUARD {stop.kind}: {stop.info}", flush=True)
         sys.exit(GUARD_EXIT[stop.kind])
-    except RuntimeError as err:  # CUDA out of memory
-        if "out of memory" in str(err).lower():
+    except Exception as err:  # CUDA out of memory (possibly hidden behind a later error, see _oom_text)
+        text = _oom_text(err)
+        if text:
             if guard_report:
-                Path(guard_report).write_text(json.dumps({"reason": "oom", "info": str(err)[:300]}, indent=2))
+                Path(guard_report).parent.mkdir(parents=True, exist_ok=True)
+                Path(guard_report).write_text(json.dumps({"reason": "oom", "info": text[:300]}, indent=2))
             print("[runner] GUARD oom", flush=True)
             sys.exit(GUARD_EXIT["oom"])
         raise
