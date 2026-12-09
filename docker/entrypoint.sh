@@ -2,8 +2,9 @@
 # Stage 1 (B): SOT + P2. Komutlar: train | resume | shell
 # train: ön kontroller ve epoch süresi ölçümü eğitimin içinde; kural (karar tablosu) otomatik uygulanır.
 set -uo pipefail
-source /opt/conda/etc/profile.d/conda.sh && conda activate sb
-cd /workspace/tir-jde
+# Docker'da conda ortamı 'sb'; Colab'da (conda yok) PATH'teki python kullanılır.
+if [ -f /opt/conda/etc/profile.d/conda.sh ]; then source /opt/conda/etc/profile.d/conda.sh && conda activate sb; fi
+cd "${TIRJDE_REPO:-/workspace/tir-jde}"
 export TIRJDE_WORK="${TIRJDE_WORK:-/out}" TIRJDE_BASELINES="${TIRJDE_BASELINES:-/out/baselines}"
 # 12 GB'lık kartta parçalanma kaynaklı OOM'u azaltır
 export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
@@ -13,7 +14,7 @@ EXP=final_stage1_bsb
 
 run() {  # epochs step batch max_hours resume
   local marker; marker="$(mktemp)"
-  python -m tir_jde.pipeline train-detector "$EXP" seed=0 \
+  python -m tir_jde.pipeline train-detector "$EXP" seed=0 ${TAG:+tag="$TAG"} \
     model.detector.epochs="$1" model.detector.frame_step="$2" model.detector.batch="$3" \
     model.detector.guards.max_epoch_hours="$4" model.detector.resume="$5"
   local code=$?
