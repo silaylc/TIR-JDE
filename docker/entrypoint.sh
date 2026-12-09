@@ -9,6 +9,16 @@ export TIRJDE_WORK="${TIRJDE_WORK:-/out}" TIRJDE_BASELINES="${TIRJDE_BASELINES:-
 # 12 GB'lık kartta parçalanma kaynaklı OOM'u azaltır
 export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
 mkdir -p "$TIRJDE_WORK" "$TIRJDE_BASELINES"
+# İnternetsiz çalışma: imajdaki fork ve SOT ağırlığı, /out altında yoksa oraya konur (varsa dokunulmaz).
+if [ -d /opt/sb/.git ] && [ ! -d "$TIRJDE_BASELINES/common_detector/.git" ]; then
+  echo "[docker] fork imajdan kopyalanıyor"; cp -a /opt/sb "$TIRJDE_BASELINES/common_detector"
+fi
+if [ -d /opt/seed/weights ]; then
+  mkdir -p "$TIRJDE_BASELINES/weights"
+  for f in /opt/seed/weights/*; do
+    [ -e "$TIRJDE_BASELINES/weights/$(basename "$f")" ] || { echo "[docker] ağırlık kopyalanıyor: $(basename "$f")"; cp "$f" "$TIRJDE_BASELINES/weights/"; }
+  done
+fi
 STATE="$TIRJDE_WORK/stage1_state.env"
 EXP=final_stage1_bsb
 
