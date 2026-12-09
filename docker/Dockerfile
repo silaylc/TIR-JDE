@@ -21,7 +21,7 @@ RUN cd /workspace/tir-jde && pip install -e . && pip install pyyaml scipy mlflow
 RUN python -c "import sys; sys.path.insert(0,'/opt/sb/BoT-SORT/yolov12'); import numpy, ultralytics, flash_attn, lap, thop, cv2, scipy, pandas, seaborn, matplotlib, huggingface_hub, timm, mlflow, yaml, psutil, cpuinfo, tir_jde; assert ultralytics.__file__.startswith('/opt/sb/'), ultralytics.__file__; assert numpy.__version__.startswith('1.'), numpy.__version__; print('OK', ultralytics.__file__, numpy.__version__)"
 # İnternetsiz makinede çalışabilmesi için SOT ağırlığı imaja gömülür (SHA-256 doğrulanır);
 # entrypoint bunu /out/baselines/weights altına kopyalar (yoksa).
-RUN mkdir -p /opt/seed/weights && python -c "import urllib.request,hashlib; u='https://raw.githubusercontent.com/wish44165/YOLOv12-BoT-SORT-ReID/${SB_COMMIT}/BoT-SORT/yolov12/weights/SOT_yolov12l.pt'; d='/opt/seed/weights/common_detector_sot_SOT_yolov12l.pt'; urllib.request.urlretrieve(u,d); h=hashlib.sha256(open(d,'rb').read()).hexdigest(); assert h=='e1b99a2a74ee20b6cd76c85b1e507f658ab1900a3d328739a4ac0849726ea61e', h; print('SOT OK', h)"
+RUN mkdir -p /opt/seed/weights && python -c "import urllib.request,hashlib; u='https://raw.githubusercontent.com/wish44165/YOLOv12-BoT-SORT-ReID/${SB_COMMIT}/BoT-SORT/yolov12/weights/SOT_yolov12l.pt'; d='/opt/seed/weights/strong_baseline_sot_SOT_yolov12l.pt'; urllib.request.urlretrieve(u,d); h=hashlib.sha256(open(d,'rb').read()).hexdigest(); assert h=='e1b99a2a74ee20b6cd76c85b1e507f658ab1900a3d328739a4ac0849726ea61e', h; print('SOT OK', h)"
 ENV SB_PYTHON=python BSB_ROOT=/data/bsb OUT_DIR=/out
 COPY docker/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
