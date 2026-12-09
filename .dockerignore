@@ -1,0 +1,9 @@
+# Imaj build baglamina buyuk dosyalar girmesin (docker save ciktilari, arsivler, calisma ciktilari)
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+__pycache__/
+*.pyc
+runs/
+out/
