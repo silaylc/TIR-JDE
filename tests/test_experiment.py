@@ -28,9 +28,15 @@ def test_environment_variables_fill_placeholders(monkeypatch):
 def test_config_hash_ignores_machine_paths_but_not_settings():
     a = load_config("strong_baseline_bsb", ["paths.work_dir=/a", "model.python=/x/python"])
     b = load_config("strong_baseline_bsb", ["paths.work_dir=/b", "model.python=/y/python"])
-    c = load_config("strong_baseline_bsb", ["paths.work_dir=/a", "model.detector.epochs=7"])
+    c = load_config("strong_baseline_bsb", ["paths.work_dir=/a", "model.detector.imgsz=800"])
     assert config_hash(a) == config_hash(b)
     assert config_hash(a) != config_hash(c)
+
+
+def test_config_hash_ignores_values_the_retry_loop_changes():
+    a = load_config("strong_baseline_bsb", [])
+    b = load_config("strong_baseline_bsb", ["model.detector.epochs=7", "model.detector.batch=2"])
+    assert config_hash(a) == config_hash(b)
 
 
 def test_flatten_produces_dotted_keys():

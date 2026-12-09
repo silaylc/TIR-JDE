@@ -149,7 +149,13 @@ def flatten(cfg: dict, prefix: str = "") -> dict[str, Any]:
 
 
 # Machine-specific values that must not change a run's identity.
-_HASH_EXCLUDE = ("paths", "tracking", "model.python")
+# Also the values docker/entrypoint.sh changes between attempts of one run (batch halving after OOM,
+# 15 -> 12 epochs, frame_step 3, resume, guards): they must not make a retry look like a new experiment.
+_HASH_EXCLUDE = (
+    "paths", "tracking", "model.python",
+    "model.detector.batch", "model.detector.epochs", "model.detector.frame_step",
+    "model.detector.resume", "model.detector.guards",
+)
 
 
 def config_hash(cfg: dict) -> str:
