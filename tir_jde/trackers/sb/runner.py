@@ -11,6 +11,8 @@ Patches, all off unless requested:
   Note (E5a): combined with the NWD threshold this gate can only *tighten* association.
 - **Appearance fusion** (env ``FUSE_W=w`` together with ``--emb_dir``): replaces BoT-SORT's
   ``min(position, appearance)`` with ``(1 - w) * position + w * appearance``.
+- **Extras** (env ``EXTRAS=cmcgate,akf,oru,r,rmem``): CMC reliability gate, NSA Kalman, OC-SORT ORU,
+  reliability-weighted fusion ``r`` and r-weighted appearance memory; see ``extras.py``.
 
 Environment: ``SB_BOTSORT`` = path to Strong Baseline's ``BoT-SORT`` folder (required);
 ``TRACK_SCRIPT`` = tracking script (default: ``track.py`` next to this file).
@@ -215,6 +217,14 @@ if os.environ.get("FUSE_W"):
     _ns = {}
     exec(compile(_src.replace(_line, "dists = _fuse(ious_dists, emb_dists)"), MB.__file__, "exec"), MB.__dict__, _ns)
     _update_orig = _ns["update"]  # picked up by _update_with_coasting at call time
+
+# ---- Extras (env EXTRAS; all off unless requested) --------------------------------------------------
+import tracker.gmc as GMCM  # noqa: E402
+
+_spec_x = importlib.util.spec_from_file_location("tir_jde_sb_extras", HERE / "extras.py")
+extras = importlib.util.module_from_spec(_spec_x)
+_spec_x.loader.exec_module(extras)
+_update_orig = extras.install(MB, KFM, GMCM, STATS, _update_orig)
 
 sys.argv = [TRACK] + sys.argv[1:]
 try:

@@ -27,11 +27,13 @@ def make_data_dir(dets_dir, gt_dir, seqs, root=None) -> Path:
 
 def run_tracker(dets_dir, gt_dir, images, seqs, out_dir, sb_botsort, *, cmc="sparseOptFlow", cost_mode="nwd",
                 nwd_c=15.0, match_thresh=0.8, coast_k=10, patches="", gate_tau=50, gate_min_missed=0,
-                emb_dir=None, fuse_w=None, extra=()) -> dict:
+                emb_dir=None, fuse_w=None, extras="", extras_env=None, extra=()) -> dict:
     """Runs Strong Baseline's BoT-SORT with the requested patches and returns the patch counters.
 
     ``emb_dir`` turns on appearance (our vectors); ``fuse_w`` replaces BoT-SORT's min fusion with
-    ``(1 - w) * position + w * appearance``. Raises if a requested patch did not run.
+    ``(1 - w) * position + w * appearance``. ``extras`` (e.g. ``"cmcgate,akf,oru,r,rmem"``) turns on the
+    parts in ``extras.py``; ``extras_env`` gives their settings (``R_A90``, ``R_MAX``, ``CMC_MIN_INLIER`` ...).
+    Raises if a requested patch did not run.
     """
     if fuse_w is not None and emb_dir is None:
         raise ValueError("fuse_w needs emb_dir")
@@ -45,6 +47,10 @@ def run_tracker(dets_dir, gt_dir, images, seqs, out_dir, sb_botsort, *, cmc="spa
     env = {**os.environ, "SB_BOTSORT": str(sb_botsort), "PATCHES": patches,
            "GATE_TAU": str(gate_tau), "GATE_MIN_MISSED": str(gate_min_missed)}
     env.pop("FUSE_W", None)
+    for k in ("EXTRAS", "R_A90", "R_MAX", "R_WARMUP", "CMC_MIN_INLIER", "AKF_CMAX"):
+        env.pop(k, None)
+    env["EXTRAS"] = extras
+    env.update({k: str(v) for k, v in (extras_env or {}).items()})
     if fuse_w is not None:
         env["FUSE_W"] = str(fuse_w)
     try:
@@ -61,4 +67,8 @@ def run_tracker(dets_dir, gt_dir, images, seqs, out_dir, sb_botsort, *, cmc="spa
         raise RuntimeError(f"appearance was not used: {stats}")
     if (fuse_w is not None) != (stats.get("fuse_calls", 0) > 0):
         raise RuntimeError(f"fusion patch did not behave as requested: {stats}")
+    need = {"cmcgate": "cmcgate_calls", "akf": "akf_updates", "r": "r_calls", "rmem": "rmem_updates"}
+    for part in filter(None, extras.split(",")):
+        if part in need and stats.get(need[part], 0) == 0:
+            raise RuntimeError(f"extra '{part}' never ran: {stats}")
     return stats
