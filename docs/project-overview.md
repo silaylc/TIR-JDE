@@ -38,6 +38,8 @@ The proposed framework extends a ViA-initialized YOLOv12n detector with a high-r
 
 ## Key Contributions
 
+**Ours** marks the methods developed in this project: Stage 2 + V4 (first large-model version), ViA-P2 + V4 (intermediate version) and TIR-JDE (final system). V4 is this project's tracker configuration built on BoT-SORT. ViA weights, YOLOv12, BoT-SORT and the Strong Baseline are prior work.
+
 ### 1. High-Resolution Small-Target Detection
 
 A stride-4 P2 prediction branch is added to the ViA-initialized YOLOv12n architecture to improve spatial sampling and detection coverage for very small thermal targets.
@@ -192,9 +194,9 @@ The table summarizes the contribution of the high-resolution detector and select
 
 | Configuration | HOTA ↑ | Δ HOTA | DetA ↑ | AssA ↑ | IDF1 ↑ | IDSW ↓ |
 |---|---:|---:|---:|---:|---:|---:|
-| ViA + V4 | 83.80 | — | 86.26 | 81.51 | 92.93 | 167 |
-| + P2 joint fine-tuning | 84.51 | +0.71 | 87.10 | 82.07 | 93.25 | 156 |
-| **+ Selective JDE-FiLM** | **84.75** | **+0.24** | **87.11** | **82.53** | **93.60** | **153** |
+| ViA + V4 (reference detector, our tracker) | 83.80 | — | 86.26 | 81.51 | 92.93 | 167 |
+| **Ours:** ViA-P2 + V4 | 84.51 | +0.71 | 87.10 | 82.07 | 93.25 | 156 |
+| **Ours: TIR-JDE** | **84.75** | **+0.24** | **87.11** | **82.53** | **93.60** | **153** |
 
 *Validation on 16 BSB training-split sequences. Δ HOTA is relative to the preceding configuration.*
 
@@ -230,10 +232,10 @@ Continuous reliability weighting recovered much of the loss, and selective appea
 
 | Method | HOTA ↑ | MOTA ↑ | IDF1 ↑ | AssA ↑ | IDSW ↓ |
 |---|---:|---:|---:|---:|---:|
-| ViA YOLOv12n + Strong Baseline | 62.75 | 70.67 | 77.10 | 64.48 | 3,149 |
-| YOLOv12l-P2 (Stage 2) + V4 | 64.50 | **72.71** | 80.94 | 67.62 | 1,094 |
-| YOLOv12n-P2 + V4 | 65.01 | 72.65 | 81.30 | 68.31 | 943 |
-| **TIR-JDE (Final)** | **65.08** | 72.66 | **81.38** | **68.46** | **907** |
+| Reference: ViA YOLOv12n + Strong Baseline | 62.75 | 70.67 | 77.10 | 64.48 | 3,149 |
+| **Ours:** Stage 2 (YOLOv12l-P2) + V4 | 64.50 | **72.71** | 80.94 | 67.62 | 1,094 |
+| **Ours:** ViA-P2 (YOLOv12n) + V4 | 65.01 | 72.65 | 81.30 | 68.31 | 943 |
+| **Ours: TIR-JDE** | **65.08** | 72.66 | **81.38** | **68.46** | **907** |
 
 Among the evaluated configurations, the final system achieves the highest HOTA, IDF1 and association accuracy.
 
@@ -241,20 +243,14 @@ The earlier YOLOv12-L configuration keeps the highest MOTA, while the final YOLO
 
 The detector variants were evaluated at different input resolutions, so these results represent complete system configurations.
 
-### Computational Cost
+### Identity Computation Cost
 
-The table compares the TIR-JDE identity step with a separately trained ReID embedding network on the same detections. Both use the same tracker code.
+| Per frame | JDE head | Separate ReID network |
+|---|---:|---:|
+| Identity computation | **0.78 ms** | 40.47 ms |
+| Detector + identity | ~38.5 ms | ~78.2 ms |
 
-| Measurement | TIR-JDE | ReID (separate network) | Ratio |
-|---|---:|---:|---:|
-| Extra identity cost per frame | **0.78 ms** | 40.47 ms | ~52× |
-| Shared detector time | 37.70 ms | 37.70 ms | same |
-| Total per-frame time (detector + identity) | ~38.5 ms | ~78.2 ms | **~2×** |
-| Tracker FPS (update only, GMC included)\* | 130.0 | 113.4 | ~1.15× |
-
-\* Embeddings were precomputed and read from disk for the tracker FPS measurement, so embedding generation is not included in that column.
-
-Per-frame identity computation took 0.78 ms for TIR-JDE and 40.47 ms for the separately trained ReID embedding network. Because the detector time (about 37.7 ms per frame) is shared by both, the end-to-end per-frame time is about 2× lower. This measurement is a single GPU run.
+*Single GPU run with an early JDE head, not the final FiLM head. Tracking time is not included.*
 
 ### Evaluation Protocol and Limitations
 
