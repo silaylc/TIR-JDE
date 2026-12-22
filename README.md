@@ -1,10 +1,70 @@
+<div align="center">
+
 # TIR-JDE
 
-**Degradation-Adaptive Small Target Detection and Joint Identity Embedding for Multi-Object Tracking in Thermal Infrared UAV Imagery**
+### Degradation-Adaptive Small Target Detection and Joint Identity Embedding for Multi-Object Tracking in Thermal Infrared UAV Imagery
 
-A capstone research project on small-target detection, identity representation and multi-object tracking in thermal infrared UAV imagery.
+**P2 small-object detection · FiLM-conditioned identity embeddings · Selective motion–appearance association**
 
-The final system extends the ViA YOLOv12n detector with a stride-4 P2 branch, trains a compact identity head on shared P2/P3 detector features, and uses box-level FiLM conditioning to support selective appearance association in ambiguous motion matches.
+Capstone research project
+
+[Architecture](#final-architecture) · [Video demos](#qualitative-results) · [Benchmark](#results) · [Setup](#setup)
+
+![L_00 tracking comparison](docs/media/l00-preview.gif)
+
+**L_00 — Strong Baseline vs. ViA-P2 + V4 vs. TIR-JDE**  
+[Watch the full comparison (MP4)](docs/media/l00-comparison.mp4)
+
+</div>
+
+## Research highlights
+
+| HOTA ↑ | IDF1 ↑ | ID switches ↓ |
+|:---:|:---:|:---:|
+| **65.08** | **81.38** | **907** |
+| +2.33 points | +4.28 points | −71.2% |
+
+*Exploratory local evaluation on 98 sequences, relative to ViA + Strong Baseline. See [evaluation scope](#results).*
+
+Tracking tiny thermal targets is challenging because low spatial resolution, ambiguous appearance, and camera motion can make identity assignment unreliable. TIR-JDE extends the ViA YOLOv12n detector with a stride-4 P2 prediction branch and combines motion-based tracking with degradation-conditioned identity features only when candidate matches are ambiguous.
+
+## Qualitative results
+
+The examples below are selected for visible improvements, not a representative sample of every test sequence. The same thermal footage is shown with method-specific track IDs; the HOTA and IDSW labels describe the entire sequence, not the displayed frame or clip. 
+
+### L_00 — identity stability
+
+![L_00 three-way comparison and enlarged target](docs/media/l00-comparison.jpg)
+
+| ViA + Strong Baseline | ViA-P2 + V4 | Final TIR-JDE |
+|:---:|:---:|:---:|
+| HOTA 56.42 · IDSW 105 | HOTA 65.75 · IDSW 57 | **HOTA 67.47 · IDSW 55** |
+
+[Watch the L_00 comparison video](docs/media/l00-comparison.mp4)
+
+### B_01 — crowded, ambiguous targets
+
+![B_01 tracking comparison with enlarged targets](docs/media/b01-comparison.jpg)
+
+| ViA + Strong Baseline | ViA-P2 + V4 | Final TIR-JDE |
+|:---:|:---:|:---:|
+| HOTA 75.89 · IDSW 7 | HOTA 75.01 · IDSW 7 | **HOTA 77.69 · IDSW 5** |
+
+The final selective FiLM/JDE configuration improves HOTA by 2.68 points over the motion-only V4 configuration in this sequence.
+
+[Watch the B_01 comparison video](docs/media/b01-comparison.mp4)
+
+### TF_06 — very small distant targets
+
+![TF_06 tracking comparison with enlarged targets](docs/media/tf06-comparison.jpg)
+
+| ViA + Strong Baseline | ViA-P2 + V4 | Final TIR-JDE |
+|:---:|:---:|:---:|
+| HOTA 60.47 · IDSW 28 | HOTA 83.93 · IDSW 1 | **HOTA 83.93 · IDSW 1** |
+
+[Watch the TF_06 comparison video](docs/media/tf06-comparison.mp4)
+
+The MP4 files retain the full 360-frame comparison excerpts and original frame rate, re-encoded for repository distribution at 1920 pixels wide. The animated preview is a shorter, lower-resolution excerpt. Source: BSB test imagery ([Chen, Yu-Hsi, 2025](https://doi.org/10.5281/zenodo.16299533)); visualizations add tracking annotations, method labels and crops. See [media notes](docs/media/README.md).
 
 ## Final architecture
 
@@ -56,7 +116,7 @@ See [final experiment notes](docs/final_system.md) for the evaluation scope, lim
 
 The study uses the Beyond Strong Baseline (BSB) sequence-wise split of the 4th Anti-UAV Challenge Track-3 data. BSB contains 102 training and 98 test sequences; a fixed 16-sequence validation subset is used. The corrected BB2P_02 test archive has 1,240 frames. The full corrected test set comprises 74,537 frames.
 
-Download the data from the [BSB project](https://github.com/wish44165/YOLOv12-BoT-SORT-ReID). Raw imagery, non-public labels, model weights and generated result archives are not included in this repository.
+Download the data from the [BSB project](https://github.com/wish44165/YOLOv12-BoT-SORT-ReID). Except for the annotated demonstration excerpts above, raw imagery, non-public labels, model weights and generated result archives are not included in this repository.
 
 ## Repository structure
 
