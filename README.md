@@ -87,6 +87,20 @@ The MP4 files retain the full 360-frame comparison excerpts and original frame r
 
 [![TIR-JDE architecture showing multiscale detection and the FiLM-conditioned identity branch for selective association](docs/media/tir-jde-architecture.png)](docs/media/tir-jde-architecture.png)
 
+### Why these components?
+
+| Component | Why we used it | Experimental result |
+|---|---|---|
+| **P2 branch** | Targets below 8 px can be missed on the stride-8 grid | Small targets with no candidate anchor: 38.0% → 0.8% ¹ |
+| **NWD** | For tiny boxes, a 1–2 px shift can drop IoU to zero | HOTA 51.1 → 57.1, ID switches 2,379 → 495 ² |
+| **Camera motion compensation** (sparse optical flow) | Tracks break when the camera moves | Off: HOTA 51.9, 1,874 ID switches. On: 61.8 and 461 ² |
+| **FiLM** | Thermal image quality varies from target to target | Identity matching after 30 frames: 48.35% → 50.93% ³ |
+| **Selective association** | Position is usually more reliable than appearance, but not always enough | Appearance 78% and position 86% correct; appearance solves 53% of the cases where position fails ³ |
+
+¹ Initial YOLOv12-L detector experiment. ² Early tracker development experiments on 16 validation sequences. ³ Identity matching experiments.
+
+Details are in the [project overview](docs/project-overview.md).
+
 ## Results
 
 ### Validation (16 BSB training-split sequences)
