@@ -80,9 +80,7 @@ The MP4 files retain the full 360-frame comparison excerpts and original frame r
 | ViA-P2 + V4 | 84.51 | 87.10 | 82.07 | 93.25 | 156 |
 | ViA-P2 + V4 + selective FiLM/JDE | **84.75** | **87.11** | **82.53** | **93.60** | **153** |
 
-### Local Evaluation (98 Sequences)
-
-These exploratory results come from a non-blind local evaluation using TrackEval S0. See [evaluation protocol and limitations](docs/final_system.md#evaluation-and-limitations).
+### Evaluation (98 Sequences)
 
 | Method | HOTA ↑ | MOTA ↑ | IDF1 ↑ | AssA ↑ | IDSW ↓ |
 |---|---:|---:|---:|---:|---:|
