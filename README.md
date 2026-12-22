@@ -121,11 +121,20 @@ Download the data from the [BSB project](https://github.com/wish44165/YOLOv12-Bo
 | Checkpoint | Role |
 |---|---|
 | [best_joint.pt](weights/best_joint.pt) | Final ViA-P2 detector, joint epoch 10 |
+| [YOLOv12l-P2 Stage 2](weights/stage2/) | Earlier 960 px detector, epoch 10 (`last.pt`), 64.50 local HOTA with V4 |
 | [best_branch.pt](weights/best_branch.pt) | P2 initializer required by the detector script |
 | [joint_jde_film_best.pt](weights/joint_jde_film_best.pt) | Final FiLM-conditioned identity head, 25,000 steps |
 | [joint_jde_best.pt](weights/joint_jde_best.pt) | Plain JDE identity head for the ablation, 25,000 steps |
 
-[Verify the weights](weights/SHA256SUMS) with `(cd weights && sha256sum -c SHA256SUMS)`. The [detector script](scripts/final/official_joint_infer.py) also requires the original ViA checkpoint and compatible YOLOv12 source. These checkpoints contain state dictionaries. Use the [loading notes](docs/final_system.md#reproduction-status) before running inference.
+[Verify the weights](weights/SHA256SUMS) with `(cd weights && sha256sum -c SHA256SUMS)`. The [detector script](scripts/final/official_joint_infer.py) also requires the original ViA checkpoint and compatible YOLOv12 source. The final ViA-P2 and identity checkpoints contain state dictionaries. Use the [loading notes](docs/final_system.md#reproduction-status) before running inference.
+
+**Stage 2 benchmark.** After cloning the repository, run the following command from its root. It combines six parts and checks the SHA-256 digest before writing `weights/yolov12l_p2_stage2.pt`. No GPU or PyTorch installation is required for this step.
+
+```bash
+python scripts/final/restore_stage2.py
+```
+
+This is the original YOLOv12l-P2 `last.pt` from a 10-epoch Stage 2 run at 960 px. Use the compatible [YOLOv12 fork](https://github.com/wish44165/YOLOv12-BoT-SORT-ReID/tree/a97bba3252814543a48286b74ef182e731f38221/BoT-SORT/yolov12) for this model. Keep it separate from the final ViA-P2 nano detector.
 
 **Tracker source** · [V4 + selective association and postprocessing](tir_jde/trackers/final_selective.py) · [Base tracker modules](tir_jde/trackers/sb/) · [Final settings](configs/tracker/tir_jde_final.json)
 
