@@ -66,16 +66,9 @@ The final selective FiLM/JDE configuration improves HOTA by 2.68 points over the
 
 The MP4 files retain the full 360-frame comparison excerpts and original frame rate, re-encoded for repository distribution at 1920 pixels wide. The animated preview is a shorter, lower-resolution excerpt. Source: BSB test imagery ([Chen, Yu-Hsi, 2025](https://doi.org/10.5281/zenodo.16299533)); visualizations add tracking annotations, method labels and crops. See [media notes](docs/media/README.md).
 
-## Final architecture
+<a name="final-architecture"></a>
 
 [![TIR-JDE architecture showing multiscale detection and the FiLM-conditioned identity branch for selective association](docs/media/tir-jde-architecture.png)](docs/media/tir-jde-architecture.png)
-
-- **Small-object detection:** P2/P3/P4/P5 prediction, initialized from ViA and progressively fine-tuned.
-- **Identity representation:** ROI Align on P2 and P3, 512-dimensional concatenated features, 128-dimensional normalized embedding. The exposed final identity head is trained after detector selection on frozen features; it is not claimed to have been optimized jointly with detector losses end to end.
-- **Degradation conditioning:** target-level SNR, contrast and log-area descriptors condition the identity representation through FiLM.
-- **Association:** normalized Wasserstein distance (NWD), adaptive Kalman measurement noise, observation-centric re-update (ORU), reliable camera-motion compensation and selective identity-cost correction.
-- **Final association:** appearance is applied only to competing geometrical candidates (strength 0.45, margin 0.20). Continuous reliability weighting (`r`) remains an ablation, rather than an active component of the selected model.
-- **Offline refinement:** first-frame size calibration, motion-based tracklet linking, interpolation and smoothing. The complete pipeline is not strictly online.
 
 ## Results
 
