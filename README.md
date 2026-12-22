@@ -28,6 +28,21 @@ Capstone research project
 
 Tracking tiny thermal targets is challenging because low spatial resolution, ambiguous appearance, and camera motion can make identity assignment unreliable. TIR-JDE extends the ViA YOLOv12n detector with a stride-4 P2 prediction branch. It uses degradation-conditioned identity features only when motion cues leave candidate matches ambiguous.
 
+## Beyond the Strong Baseline
+
+The **Beyond Strong Baseline** competition is built on the 200 publicly available training videos of **4th Anti-UAV Challenge Track 3**: the same thermal footage and the same difficulties, with tiny UAVs, multiple targets, camera motion and easily confused identities. The organizers re-split these videos into 102 training and 98 test sequences.
+
+**My goal was to surpass the Strong Baseline, and I achieved it in a short time.** TIR-JDE ranks above it on the [competition's own evaluation](https://www.codabench.org/competitions/17900/#/results-tab).
+
+| Official score | Strong Baseline | **TIR-JDE** | Gain |
+|---|---:|---:|---:|
+| HOTA ↑ | 63.13 | **65.39** | +2.26 |
+| IDF1 ↑ | 77.62 | **81.77** | +4.15 |
+| MOTA ↑ | 71.19 | **73.20** | +2.00 |
+| ID switches ↓ | 3,375 | **906** | −73.2% |
+
+<sub>Submitted as `silayolcu`.</sub>
+
 ## Qualitative results
 
 The videos illustrate selected tracking scenarios. Aggregate performance is evaluated on the complete test set, not just these examples. The same thermal footage is shown with method-specific track IDs; the HOTA and IDSW labels describe the entire sequence, not the displayed frame or clip. These examples are selected for visible improvements and are not a representative sample of all sequences.
@@ -86,7 +101,7 @@ The MP4 files retain the full 360-frame comparison excerpts and original frame r
 
 ### Full test-set evaluation (98 BSB sequences)
 
-The results below are measured tracking results from the completed evaluation on **all 98 BSB test sequences, comprising 74,537 frames**. The final checkpoint and tracker configuration were selected using the separate 16-sequence validation split. Test scoring uses TrackEval with combined-sequence HOTA (S0); these are project-reported test-set benchmark results, not an official leaderboard submission score.
+The results below are measured tracking results from the completed evaluation on **all 98 BSB test sequences, comprising 74,537 frames**. The final checkpoint and tracker configuration were selected using the separate 16-sequence validation split. Test scoring uses TrackEval with combined-sequence HOTA (S0). The tables below are project-reported test-set results, and the official Codabench score is given above.
 
 | Method | HOTA ↑ | MOTA ↑ | IDF1 ↑ | AssA ↑ | IDSW ↓ |
 |---|---:|---:|---:|---:|---:|
