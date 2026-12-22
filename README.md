@@ -21,7 +21,21 @@ Capstone research project
 
 ## Overview
 
-Tracking tiny thermal targets is difficult. Low spatial resolution, ambiguous appearance, and camera motion can make identity assignment unreliable. TIR-JDE extends the ViA YOLOv12n detector with a stride-4 (P2) prediction branch. It combines motion-based tracking with degradation-conditioned identity features, and uses those identity features only when candidate matches are ambiguous.
+### Problem
+
+Tracking a UAV in thermal infrared imagery is difficult because the targets are very small. For targets only a few pixels wide, appearance cues are weak. As the camera moves, targets can be confused with one another, and the tracker may assign a new identity to the same object. These identity switches (ID switches) substantially reduce tracking quality.
+
+### Approach
+
+TIR-JDE addresses this problem in three steps:
+
+1. **Better detection:** a stride-4 (P2) prediction branch is added to the YOLOv12n detector, so very small targets are also captured on a finer feature map.
+2. **Motion-based tracking:** the main association relies on target motion. A Kalman filter predicts the target position, sparse optical flow compensates for camera motion, and Normalized Wasserstein Distance (NWD) measures box similarity.
+3. **Selective appearance cues:** identity (appearance) features are not used for every match. They are used only in ambiguous cases, where several candidates lie close together. Degradation cues (low contrast, small area) determine how reliable these features are.
+
+### Result
+
+On the BSB test sequences (98 sequences), compared with ViA + Strong Baseline, this approach improves HOTA by 2.33 points and reduces ID switches by 71.2%. These are the results of a single run with a configuration frozen beforehand. See [Evaluation protocol](#evaluation-protocol) and [Limitations](#limitations).
 
 ### Highlights
 
