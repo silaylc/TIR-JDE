@@ -123,8 +123,11 @@ Against ViA + Strong Baseline, TIR-JDE improved HOTA by 2.33 points and reduced 
 |---|---:|---:|
 | Identity computation | **0.78 ms** | 40.47 ms |
 | Detector + identity | ~38.5 ms | ~78.2 ms |
+| **End to end** (detector + identity + tracker update) | **~46 ms** | ~87 ms |
 
-*Single GPU run with an early JDE head, not the final FiLM head. Tracking time is not included.*
+End to end, per-frame time is about **2× lower** (1.9×).
+
+*Sum of separately measured components from a single GPU run with an early JDE head, not the final FiLM head. Image loading and offline refinement are not included.*
 
 ### Limitations
 
