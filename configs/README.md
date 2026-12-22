@@ -1,20 +1,20 @@
-# Ayar dosyaları
+# Configuration files
 
-Her deney tek bir YAML dosyasıdır ve üç parçadan birleşir:
+Each experiment is a single YAML file, composed from three parts:
 
 ```
 configs/
-├── base.yaml            ortak ayarlar: seed, klasörler, MLflow/DagsHub
-├── data/bsb.yaml        veri seti: ham veri yolu, split listeleri, ReID kırpıntı ayarları
-├── model/*.yaml         model tipi, baseline deposu + commit, eğitim/takip parametreleri
-└── experiment/*.yaml    defaults: [base, data/..., model/...] + deneye özel değişiklikler
+├── base.yaml            shared settings: seed, folders, MLflow/DagsHub
+├── data/bsb.yaml        dataset: raw data path, split lists, ReID crop settings
+├── model/*.yaml         model type, baseline repository + commit, training/tracking parameters
+└── experiment/*.yaml    defaults: [base, data/..., model/...] + experiment-specific changes
 ```
 
-Komut satırından herhangi bir değer ezilebilir:
+Any value can be overridden from the command line:
 
 ```bash
 python -m tir_jde.pipeline train configs/experiment/strong_baseline_bsb.yaml seed=1 model.detector.epochs=2
 ```
 
-Değerlerde `${DEGISKEN:-varsayilan}` yazımı ortam değişkenlerinden okunur (ör. `BSB_ROOT`, `TIRJDE_WORK`).
-Çalıştırmada kullanılan birleşik ayar, MLflow'a hem parametre hem `config.yaml` dosyası olarak kaydedilir.
+Values written as `${VARIABLE:-default}` are read from environment variables (e.g. `BSB_ROOT`, `TIRJDE_WORK`).
+The merged configuration used in a run is logged to MLflow, both as parameters and as a `config.yaml` file.

@@ -1,28 +1,28 @@
 # Strong Baseline tracker (patched)
 
-Strong Baseline'ın BoT-SORT'u ([wish44165/YOLOv12-BoT-SORT-ReID](https://github.com/wish44165/YOLOv12-BoT-SORT-ReID), commit `a97bba3`), kaydedilmiş tespitler üzerinde çalışır. Kaynak koda dokunulmaz; değişiklikler `runner.py` içinde çalışma anında uygulanır ve her koşu, hangi yamanın gerçekten çalıştığını gösteren sayaçlar (`PATCH_STATS`) basar.
+The BoT-SORT tracker of the Strong Baseline ([wish44165/YOLOv12-BoT-SORT-ReID](https://github.com/wish44165/YOLOv12-BoT-SORT-ReID), commit `a97bba3`), run on saved detections. The source code is not modified. Changes ("patches") are applied at run time in `runner.py`, and each run prints counters (`PATCH_STATS`) that show which patches were actually active.
 
-| Dosya | Ne yapar |
+| File | Purpose |
 |---|---|
-| `track.py` | Sekans başına yeni tracker; 1. karede GT (Track 3 protokolü), sonra skor > 0,09 tespitler |
-| `runner.py` | Yamaları kurar, sonra `track.py`'yi çalıştırır |
-| `costs.py` | NWD maliyeti (numpy; test edilir) |
-| `api.py` | Python'dan tek çağrı: `run_tracker(...)`; istenen yama çalışmadıysa hata verir |
+| `track.py` | New tracker per sequence; frame 1 uses ground truth (Track 3 protocol), then detections with score > 0.09 |
+| `runner.py` | Installs the patches, then runs `track.py` |
+| `costs.py` | NWD cost (numpy; tested) |
+| `api.py` | Single Python call: `run_tracker(...)`; raises an error if a requested patch did not run |
 
-## Yamalar ve deney sonuçları
+## Patches and experiment results
 
-| Yama | Nasıl açılır | Durum |
+| Patch | How to enable | Status |
 |---|---|---|
-| NWD maliyeti | `cost_mode="nwd"` | **Açık** (E1: HOTA +0,067) |
-| Coasting | `coast_k=K` | **Açık, K = 10** (E1c) |
-| Kamera hareketi (CMC) | `cmc="sparseOptFlow"` | **Açık** (E2) |
-| Kalman Q/R ölçeği | `--kf_q`, `--kf_r` | Kapalı (Deney 4b: kazanç yok) |
-| Mahalanobis gate, güven sönümü | `patches="gate"` / `"gate,conf"` | Kapalı (E5a: NWD ile birlikte yalnızca daraltıyor) |
-| Görünüş, ağırlıklı birleşim | `emb_dir=..., fuse_w=w` | Kapalı (E7a: head-only embedding ile HOTA artmadı) |
+| NWD cost | `cost_mode="nwd"` | **Enabled** (E1: HOTA +0.067) |
+| Coasting | `coast_k=K` | **Enabled, K = 10** (E1c) |
+| Camera motion compensation (CMC) | `cmc="sparseOptFlow"` | **Enabled** (E2) |
+| Kalman Q/R scaling | `--kf_q`, `--kf_r` | Disabled (Experiment 4b: no gain) |
+| Mahalanobis gate, confidence decay | `patches="gate"` / `"gate,conf"` | Disabled (E5a: with NWD it only tightens) |
+| Appearance, weighted fusion | `emb_dir=..., fuse_w=w` | Disabled (E7a: HOTA did not improve with head-only embeddings) |
 
-Dondurulmuş konfigürasyon: `api.FROZEN` ve [`configs/tracker/frozen.yaml`](../../../configs/tracker/frozen.yaml).
+Frozen configuration: `api.FROZEN` and [`configs/tracker/frozen.yaml`](../../../configs/tracker/frozen.yaml).
 
-## Kullanım
+## Usage
 
 ```python
 from tir_jde.trackers.sb import FROZEN, run_tracker
@@ -33,4 +33,4 @@ stats = run_tracker(
 )
 ```
 
-Tespit dosyası: `kare, x1, y1, x2, y2, skor`. Çıktı: `kare, id, x, y, w, h, skor, -1, -1, -1` (MOTChallenge).
+Detection file: `frame, x1, y1, x2, y2, score`. Output: `frame, id, x, y, w, h, score, -1, -1, -1` (MOTChallenge).

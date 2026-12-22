@@ -1,138 +1,110 @@
-# Model karşılaştırma pipeline'ı
+# Model comparison pipeline
 
-Karşılaştırılan her model (Strong Baseline, Dist-Tracker, ileride TIR-JDE) **aynı veriyle, aynı
-doğrulama grubuyla ve aynı değerlendirme koduyla** eğitilir ve test edilir. Her çalıştırmanın
-veri seti, model tipi, parametreleri, eğitim eğrileri, test metrikleri ve çıktıları MLflow'a
-(DagsHub) kaydedilir.
+Every compared model (Strong Baseline, Dist-Tracker, and TIR-JDE in the future) is trained and tested **on the same data, with the same validation group and the same evaluation code**. Each run's dataset, model type, parameters, training curves, test metrics and outputs are logged to MLflow (DagsHub).
 
 ```
-            configs/experiment/<deney>.yaml  (+ seed=…, model.detector.epochs=… gibi değişiklikler)
+            configs/experiment/<experiment>.yaml  (+ changes such as seed=…, model.detector.epochs=…)
                                    │
  ┌─────────────┐   ┌─────────────────────────────┐   ┌──────────────────┐   ┌─────────────┐
- │ preprocess  │ → │ train (adaptör)              │ → │ evaluate         │ → │ visualize   │
- │ tir_jde/    │   │ tir_jde/modeling/adapters/   │   │ tir_jde/eval/    │   │ tir_jde/    │
- │ dataset.py  │   │ yazarın kodu, kendi ortamında│   │ TrackEval (ortak)│   │ plots.py    │
+ │ preprocess  │ → │ train (adapter)             │ → │ evaluate         │ → │ visualize   │
+ │ tir_jde/    │   │ tir_jde/modeling/adapters/  │   │ tir_jde/eval/    │   │ tir_jde/    │
+ │ dataset.py  │   │ upstream code, own env      │   │ TrackEval (shared)│  │ plots.py    │
  └─────────────┘   └─────────────────────────────┘   └──────────────────┘   └─────────────┘
-        └──────────────────────── hepsi aynı MLflow run'ına yazar ────────────────────────┘
+        └──────────────────────── all stages write to the same MLflow run ────────────────┘
 ```
 
-## Komutlar
+## Commands
 
 ```bash
-python -m tir_jde.pipeline make-val   strong_baseline_bsb --fraction 0.15  # bir kez: data/splits/val.txt
+python -m tir_jde.pipeline make-val   strong_baseline_bsb --fraction 0.15  # once: data/splits/val.txt
 python -m tir_jde.pipeline preprocess strong_baseline_bsb
 python -m tir_jde.pipeline run        dist_tracker_bsb seed=0               # train + evaluate + visualize
 python -m tir_jde.pipeline run        strong_baseline_bsb seed=0 tag=smoke model.detector.epochs=1
 python -m tir_jde.pipeline compare    strong_baseline_bsb dist_tracker_bsb --seeds 0 1 2
-python -m tir_jde.pipeline eval-detector  common_detector_bsb tag=zeroshot          # başlangıç ağırlığı, eğitimsiz
-python -m tir_jde.pipeline train-detector common_detector_bsb_pilot seed=0 tag=R0a  # yalnızca dedektör
+python -m tir_jde.pipeline eval-detector  common_detector_bsb tag=zeroshot          # starting weight, no training
+python -m tir_jde.pipeline train-detector common_detector_bsb_pilot seed=0 tag=R0a  # detector only
 python -m tir_jde.pipeline pilot-report   common_detector_bsb_pilot
 ```
 
-Ortak dedektör, pilotu ve karar kuralı: [`pilot.md`](pilot.md).
+For the common detector, its pilot and its decision rule, see [`pilot.md`](pilot.md).
 
-## Adımlar
+## Stages
 
-**Preprocess** (`tir_jde/dataset.py`) — ham BSB'den (video veya kare + MOTChallenge etiketi):
+**Preprocess** (`tir_jde/dataset.py`): converts the raw BSB data (video or frames + MOTChallenge labels).
 
-| Çıktı | Kim kullanır |
+| Output | Used by |
 |---|---|
-| `yolo/{train,val}/{images,labels}` + `dataset.yaml` | iki dedektör; dosya adları sekansı korur (`C_01_00001.jpg`) |
-| `reid/MOT20/bounding_box_{train,test}` | Strong Baseline ReID; train = eğitim sekansları, test = doğrulama sekansları |
-| `track/val/Test_imgs` + `TestLabels_FirstFrameOnly` | takip girdisi (Track 3 düzeni) |
-| `gt/val/<seq>.txt` | ortak değerlendirme |
+| `yolo/{train,val}/{images,labels}` + `dataset.yaml` | both detectors; file names keep the sequence (`C_01_00001.jpg`) |
+| `reid/MOT20/bounding_box_{train,test}` | Strong Baseline ReID; train = training sequences, test = validation sequences |
+| `track/val/Test_imgs` + `TestLabels_FirstFrameOnly` | tracker input (Track 3 layout) |
+| `gt/val/<seq>.txt` | shared evaluation |
 
-Çıktılar **split hash**'iyle adlandırılır (`bsb-<hash>`): sekans listeleri veya dönüştürme ayarları
-değişirse yeni bir klasör oluşur, eskisi yanlışlıkla kullanılmaz. Hash MLflow'a `data.split_hash`
-etiketi olarak yazılır.
+Outputs are named with a **split hash** (`bsb-<hash>`). If the sequence lists or the conversion settings change, a new folder is created, so an old one cannot be used by mistake. The hash is written to MLflow as the `data.split_hash` tag.
 
-**Train** (`tir_jde/modeling/adapters/`) — her model kendi deposunda, kendi Python ortamında,
-**kodu değiştirilmeden** çalışır. Adaptör yalnızca veri yolunu, seed'i ve config'teki parametreleri verir.
+**Train** (`tir_jde/modeling/adapters/`): each model runs in its own repository, in its own Python environment, **with its code unchanged**. The adapter only passes the data path, the seed and the parameters from the config.
 
-| Model | Ortam | Not |
+| Model | Environment | Notes |
 |---|---|---|
-| Strong Baseline | Python 3.11, torch 2.2.2 + flash-attn | yazarın `train.py`'sindeki `YOLO(...).train(...)` çağrısı + seed; ReID için yazarın `train_net.py`'si |
-| Dist-Tracker | Python 3.8, torch 2.4.1 | yazarın Ultralytics fork'u; pip'teki `ultralytics` yüklenirse çalışma durdurulur (aksi halde NWD/SSQ kaybı sessizce devre dışı kalır) |
+| Strong Baseline | Python 3.11, torch 2.2.2 + flash-attn | the upstream `YOLO(...).train(...)` call in `train.py` + seed; ReID via the upstream `train_net.py` |
+| Dist-Tracker | Python 3.8, torch 2.4.1 | upstream Ultralytics fork; if the pip `ultralytics` package is installed, the run stops (otherwise NWD/SSQ loss would be silently disabled) |
 
-Depo, config'teki commit'e sabitlenir; depoda yerel değişiklik varsa çalıştırma reddedilir.
+The repository is pinned to the commit in the config. If the repository has local changes, the run is refused.
 
-**Evaluate** (`tir_jde/eval/trackeval_runner.py`) — her modelin MOTChallenge çıktısı aynı TrackEval
-koduyla puanlanır: HOTA, DetA, AssA, LocA, IDF1, IDP, IDR, MOTA, MOTP, IDSW, FP, FN, Frag ve uçtan uca FPS
-(model yükleme dahil duvar saati). Sekans bazında sonuçlar `per_sequence.csv` olarak kaydedilir.
+**Evaluate** (`tir_jde/eval/trackeval_runner.py`): every model's MOTChallenge output is scored with the same TrackEval code: HOTA, DetA, AssA, LocA, IDF1, IDP, IDR, MOTA, MOTP, IDSW, FP, FN, Frag, and end-to-end FPS (wall-clock time including model loading). Per-sequence results are saved as `per_sequence.csv`.
 
-**Visualize** (`tir_jde/plots.py`) — sekans başına HOTA grafiği ve seçilen sekanslar için takip videosu
-(renkli kutular = tahmin + ID, gri = GT).
+**Visualize** (`tir_jde/plots.py`): a per-sequence HOTA chart and tracking videos for selected sequences (coloured boxes = prediction + ID, grey = ground truth).
 
-**Compare** — her deneyin seed'leri üzerinden ortalama ± std tablo (`comparison.csv`) ve grafik.
+**Compare**: a mean ± std table over the seeds of each experiment (`comparison.csv`) and a chart.
 
-## Değerlendirme protokolü (BSB)
+## Evaluation protocol (BSB)
 
-Üç yöntem (Strong Baseline, Dist-Tracker, TIR-JDE) aynı protokolle çalıştırılır ve bu protokol BSB'ninkiyle aynıdır.
+The three methods (Strong Baseline, Dist-Tracker, TIR-JDE) run under the same protocol, which matches the BSB protocol.
 
-| Kural | İçerik |
+| Rule | Content |
 |---|---|
-| Girdi | Sekansın bütün kareleri + `TestLabels_FirstFrameOnly` (1. karenin verilen kutuları) |
-| 1. kare | Takipçi verilen kutularla başlatılır (güven 1.0); 1. karede dedektör kullanılmaz |
-| 2. kare ve sonrası | Dedektör + takipçi |
-| Boş 1. kare | 1. karede iz olmaz (örn. MultiUAV-068) |
-| Çıktı | `frame,id,x,y,w,h,score,-1,-1,-1`; kare 1'den başlar, koordinatlar orijinal 640×512 |
-| Değerlendirme | TrackEval, tüm kareler (1. kare dahil); ana ölçüt HOTA, yanında IDF1, MOTA, IDSW |
+| Input | all frames of the sequence + `TestLabels_FirstFrameOnly` (the boxes given for frame 1) |
+| Frame 1 | the tracker is initialised with the given boxes (confidence 1.0); no detector is used on frame 1 |
+| Frame 2 onwards | detector + tracker |
+| Empty frame 1 | no tracks on frame 1 (e.g. MultiUAV-068) |
+| Output | `frame,id,x,y,w,h,score,-1,-1,-1`; frames start at 1; coordinates in the original 640×512 |
+| Evaluation | TrackEval over all frames (including frame 1); HOTA is the main metric, with IDF1, MOTA and IDSW alongside |
 
-Yöntemlerin uyumu:
+How each method complies:
 
-- **Strong Baseline:** yazarın `tools/predict_track3.py`'si 1. karede dedektör çıktısı yerine verilen kutuları kullanır; değişiklik yok.
-- **Dist-Tracker:** makale problemi "ilk karedeki bilinen tespitlerle başlatılan takip" diye tanımlar, ancak
-  FLIT'in algoritmasında ilk kareye özel bir adım yoktur; repodaki `track.py` `model.track` çağırır, ilk kare GT'si
-  almaz ve FLIT yerine Ultralytics BoT-SORT (`botsort.yaml`) çalıştırır. **İlk kare başlatması makalenin ya da
-  yazar kodunun parçası değildir; BSB protokolüne uymak için eklenen bir protokol uyarlamasıdır.** TIR-JDE'nin
-  runner'ı (`_ultralytics_runner.py`), yazarın koduna dokunmadan, 1. karenin tespitlerini verilen kutularla değiştiren
-  bir `on_predict_postprocess_end` callback'i kaydeder. Callback takipçininkinden önce kaydedilir ve 1. kareyi dosya
-  adından tanır; sonraki kareler `model.track` ile birebir aynıdır. Config: `model.tracker.first_frame_gt`
-  (gerçek Ultralytics ile `protocol.first_frame_match = 1.0` doğrulanana kadar varsayılan `false`).
-- **TIR-JDE:** takipçi bu protokolle yazılır.
+- **Strong Baseline:** the upstream `tools/predict_track3.py` uses the given boxes on frame 1 instead of detector output. No change.
+- **Dist-Tracker:** the paper defines the problem as "tracking initialised with known detections in the first frame". However, the FLIT algorithm has no step specific to the first frame. The `track.py` in the repository calls `model.track`, does not read the frame-1 ground truth, and runs Ultralytics BoT-SORT (`botsort.yaml`) instead of FLIT. **First-frame initialisation is not part of the paper or the upstream code. It is a protocol adaptation added to follow the BSB protocol.** The TIR-JDE runner (`_ultralytics_runner.py`) registers an `on_predict_postprocess_end` callback, without changing the upstream code. The callback replaces the frame-1 detections with the given boxes. It is registered before the tracker callback and identifies frame 1 from the file name. Later frames are identical to `model.track`. Config: `model.tracker.first_frame_gt` (default `false` until `protocol.first_frame_match = 1.0` is confirmed with the real Ultralytics).
+- **TIR-JDE:** the tracker is written to follow this protocol.
 
-**Bilinen davranış (boş 1. kare):** Ultralytics takipçisi tespit olmayan karede çağrılmaz (`if len(det) == 0: continue`),
-bu yüzden iç kare sayacı ilerlemez ve ilk tespit gelen kare takipçi için "1. kare" olur; izler orada hemen aktif
-edilir. Bu yazar kodundaki mevcut davranıştır (SB'de de benzeri vardır) ve yalnızca 1. karesi boş birkaç sekansı etkiler.
+**Known behaviour (empty frame 1):** the Ultralytics tracker is not called on frames without detections (`if len(det) == 0: continue`). The internal frame counter therefore does not advance, and the first frame with a detection becomes the tracker's "frame 1". Tracks are activated there immediately. This is existing behaviour of the upstream code (the Strong Baseline has a similar case). It only affects sequences whose frame 1 is empty.
 
-**Otomatik denetim:** her değerlendirmede çıktının 1. karesi verilen kutularla karşılaştırılır (IoU ≥ 0.99) ve MLflow'a
-`protocol.first_frame_match` (1.0 olmalı) ve `protocol.first_frame_extra` (0 olmalı) olarak yazılır. Uyumsuzlukta
-ekrana uyarı basılır.
+**Automatic check:** on each evaluation, the first frame of the output is compared with the given boxes (IoU ≥ 0.99). MLflow receives `protocol.first_frame_match` (should be 1.0) and `protocol.first_frame_extra` (should be 0). A warning is printed on mismatch.
 
-## MLflow'da ne kaydedilir
+## What is logged to MLflow
 
 | | |
 |---|---|
-| Parametreler | birleşik config'in tamamı (`model.detector.epochs`, `data.reid.first_fraction`, `seed`, …), veri sayıları |
-| Etiketler | `model`, `dataset`, `seed`, `data.split_hash`, `baseline.commit`, `tir_jde.commit`, `config.hash` |
-| Metrikler | `train.*` (epoch başına kayıp ve mAP), `val.*` (HOTA, IDF1, MOTA, …), `val.FPS_end_to_end` |
-| Dosyalar | `config/config.yaml`, ortamların `pip freeze` çıktıları, eğitim logları, `best.pt`, tahminler, grafikler, videolar |
+| Parameters | the full merged config (`model.detector.epochs`, `data.reid.first_fraction`, `seed`, …), dataset counts |
+| Tags | `model`, `dataset`, `seed`, `data.split_hash`, `baseline.commit`, `tir_jde.commit`, `config.hash` |
+| Metrics | `train.*` (loss and mAP per epoch), `val.*` (HOTA, IDF1, MOTA, …), `val.FPS_end_to_end` |
+| Artifacts | `config/config.yaml`, `pip freeze` output of each environment, training logs, `best.pt`, predictions, charts, videos |
 
-Kayıt yeri: `MLFLOW_TRACKING_URI` → yoksa `DAGSHUB_TOKEN` ile
-`https://dagshub.com/slaaylc/TIR-JDE.mlflow` → yoksa `<work_dir>/mlflow.db` (yerel SQLite;
-`mlflow ui --backend-store-uri sqlite:///<work_dir>/mlflow.db` ile açılır).
+Tracking server: `MLFLOW_TRACKING_URI`; if unset, `DAGSHUB_TOKEN` with `https://dagshub.com/slaaylc/TIR-JDE.mlflow`; if neither is set, `<work_dir>/mlflow.db` (local SQLite; open with `mlflow ui --backend-store-uri sqlite:///<work_dir>/mlflow.db`).
 
-Bir deney + seed (+ `tag`) **tek bir MLflow run'ıdır**; train, evaluate ve visualize aynı run'a yazar.
-Aynı run adıyla farklı ayarlar (ör. başka epoch sayısı) çalıştırılırsa pipeline durur; yeni ayar için
-yeni `seed` veya `tag=...` verin.
+One experiment + seed (+ `tag`) is **one MLflow run**. Train, evaluate and visualize all write to that run. If the same run name is used with different settings (e.g. a different number of epochs), the pipeline stops. For new settings, use a new `seed` or `tag=...`.
 
-### Güvenlik ağı: journal ve yedek MLflow
+### Safety net: journal and backup MLflow
 
-MLflow sunucusu bir eğitimi asla durdurmaz:
+The MLflow server never stops a training run:
 
-1. Her kayıt çağrısı önce run klasöründeki `mlflow_journal.jsonl` dosyasına yazılır, sonra sunucuya gönderilir.
-2. Aşama başlarken sunucuya ulaşılamazsa 3 kez denenir (20 sn arayla); olmazsa aşama MLflow'suz sürer,
-   kayıtlar journal'da birikir. Aşama sırasında başarısız bir gönderim yalnızca uyarı verir.
-3. Her aşamanın sonunda journal ikinci, yerel bir MLflow'a kopyalanır: `<work_dir>/mlflow_backup.db`
-   (dosyalar `<work_dir>/mlartifacts_backup`). Açmak için
-   `mlflow ui --backend-store-uri sqlite:///<work_dir>/mlflow_backup.db`. Kapatmak için `TIRJDE_MLFLOW_BACKUP=off`.
-4. Sunucuya gitmeyen kayıtlar sonradan gönderilir:
-   `python -m tir_jde.pipeline mlflow-sync <deney> seed=<s> [tag=<t>]`. Durum `mlflow_sync.json` dosyasında.
+1. Every logging call is first written to the `mlflow_journal.jsonl` file in the run folder, and then sent to the server.
+2. If the server is unreachable when a stage starts, the pipeline retries 3 times (20 seconds apart). If it still fails, the stage runs without MLflow and the logs accumulate in the journal. A failed send during a stage only prints a warning.
+3. At the end of each stage, the journal is copied to a second, local MLflow: `<work_dir>/mlflow_backup.db` (files in `<work_dir>/mlartifacts_backup`). Open it with `mlflow ui --backend-store-uri sqlite:///<work_dir>/mlflow_backup.db`. To disable it, set `TIRJDE_MLFLOW_BACKUP=off`.
+4. Logs that did not reach the server are sent later with `python -m tir_jde.pipeline mlflow-sync <experiment> seed=<s> [tag=<t>]`. Status is stored in `mlflow_sync.json`.
 
-## Yeni model eklemek
+## Adding a new model
 
-1. `configs/model/<model>.yaml` ve `configs/experiment/<model>_bsb.yaml`
-2. `tir_jde/modeling/adapters/<model>.py`: `Adapter`'dan türeyen sınıf, `train()` ve `track()`
-3. `ADAPTERS` sözlüğüne kayıt
+1. `configs/model/<model>.yaml` and `configs/experiment/<model>_bsb.yaml`
+2. `tir_jde/modeling/adapters/<model>.py`: a class that inherits from `Adapter`, with `train()` and `track()`
+3. Register it in the `ADAPTERS` dictionary
 
-`track()` yalnızca sekans başına bir MOTChallenge dosyası üretmelidir; değerlendirme ve loglama ortaktır.
+`track()` must only write one MOTChallenge file per sequence. Evaluation and logging are shared.
