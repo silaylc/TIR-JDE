@@ -28,6 +28,21 @@ Capstone research project
 
 Tracking tiny thermal targets is challenging because low spatial resolution, ambiguous appearance, and camera motion can make identity assignment unreliable. TIR-JDE extends the ViA YOLOv12n detector with a stride-4 P2 prediction branch. It uses degradation-conditioned identity features only when motion cues leave candidate matches ambiguous.
 
+## Beyond the Strong Baseline
+
+The **Beyond Strong Baseline** competition is built on the 200 publicly available training videos of **4th Anti-UAV Challenge Track 3**: the same thermal footage and the same difficulties, with tiny UAVs, multiple targets, camera motion and easily confused identities. The organizers re-split these videos into 102 training and 98 test sequences.
+
+**My goal was to surpass the Strong Baseline, and I achieved it in a short time.** TIR-JDE ranks above it on the [competition's own evaluation](https://www.codabench.org/competitions/17900/#/results-tab).
+
+| Official score | Strong Baseline | **TIR-JDE** | Gain |
+|---|---:|---:|---:|
+| HOTA ↑ | 63.13 | **65.39** | +2.26 |
+| IDF1 ↑ | 77.62 | **81.77** | +4.15 |
+| MOTA ↑ | 71.19 | **73.20** | +2.00 |
+| ID switches ↓ | 3,375 | **906** | −73.2% |
+
+<sub>Submitted as `silayolcu`.</sub>
+
 ## Qualitative results
 
 The videos illustrate selected tracking scenarios. Aggregate performance is evaluated on the complete test set, not just these examples. The same thermal footage is shown with method-specific track IDs; the HOTA and IDSW labels describe the entire sequence, not the displayed frame or clip. These examples are selected for visible improvements and are not a representative sample of all sequences.
@@ -72,6 +87,20 @@ The MP4 files retain the full 360-frame comparison excerpts and original frame r
 
 [![TIR-JDE architecture showing multiscale detection and the FiLM-conditioned identity branch for selective association](docs/media/tir-jde-architecture.png)](docs/media/tir-jde-architecture.png)
 
+### Why these components?
+
+| Component | Why we used it | Experimental result |
+|---|---|---|
+| **P2 branch** | Targets below 8 px can be missed on the stride-8 grid | Small targets with no candidate anchor: 38.0% → 0.8% ¹ |
+| **NWD** | For tiny boxes, a 1–2 px shift can drop IoU to zero | HOTA 51.1 → 57.1, ID switches 2,379 → 495 ² |
+| **Camera motion compensation** (sparse optical flow) | Tracks break when the camera moves | Off: HOTA 51.9, 1,874 ID switches. On: 61.8 and 461 ² |
+| **FiLM** | Thermal image quality varies from target to target | Identity matching after 30 frames: 48.35% → 50.93% ³ |
+| **Selective association** | Position is usually more reliable than appearance, but not always enough | Appearance 78% and position 86% correct; appearance solves 53% of the cases where position fails ³ |
+
+¹ Initial YOLOv12-L detector experiment. ² Early tracker development experiments on 16 validation sequences. ³ Identity matching experiments.
+
+Details are in the [project overview](docs/project-overview.md).
+
 ## Results
 
 ### Validation (16 BSB training-split sequences)
@@ -86,14 +115,26 @@ The MP4 files retain the full 360-frame comparison excerpts and original frame r
 
 ### Full test-set evaluation (98 BSB sequences)
 
-The results below are measured tracking results from the completed evaluation on **all 98 BSB test sequences, comprising 74,537 frames**. The final checkpoint and tracker configuration were selected using the separate 16-sequence validation split. Test scoring uses TrackEval with combined-sequence HOTA (S0); these are project-reported test-set benchmark results, not an official leaderboard submission score.
+The results below are measured tracking results from the completed evaluation on **all 98 BSB test sequences, comprising 74,537 frames**. The final checkpoint and tracker configuration were selected using the separate 16-sequence validation split. Test scoring uses TrackEval with combined-sequence HOTA (S0). The tables below are project-reported test-set results, and the official Codabench score is given above.
 
-| Method | HOTA ↑ | MOTA ↑ | IDF1 ↑ | AssA ↑ | IDSW ↓ |
-|---|---:|---:|---:|---:|---:|
-| ViA (YOLOv12n) + Strong Baseline | 62.75 | 70.67 | 77.10 | 64.48 | 3149 |
-| Stage 2 (YOLOv12l-P2) + V4 | 64.50 | **72.71** | 80.94 | 67.62 | 1094 |
-| ViA-P2 (YOLOv12n) + V4 | 65.01 | 72.65 | 81.30 | 68.31 | 943 |
-| TIR-JDE (YOLOv12n-P2) + selective FiLM | **65.08** | 72.66 | **81.38** | **68.46** | **907** |
+| Method | Source | HOTA ↑ | MOTA ↑ | IDF1 ↑ | AssA ↑ | IDSW ↓ |
+|---|---|---:|---:|---:|---:|---:|
+| ViA (YOLOv12n) + Strong Baseline | Reference | 62.75 | 70.67 | 77.10 | 64.48 | 3149 |
+| Stage 2 (YOLOv12l-P2) + V4 | **Ours** | 64.50 | **72.71** | 80.94 | 67.62 | 1094 |
+| ViA-P2 (YOLOv12n) + V4 | **Ours** | 65.01 | 72.65 | 81.30 | 68.31 | 943 |
+| TIR-JDE (YOLOv12n-P2) + selective FiLM | **Ours** | **65.08** | 72.66 | **81.38** | **68.46** | **907** |
+
+**Why JDE?** A separate ReID model adds a considerable computational load to tracking. In our measurement, identity extraction took 40.47 ms per frame with a separate ReID model and 0.78 ms with the JDE head (measured with an early JDE head).
+
+**Our contributions:**
+- **Stage 2** detector (YOLOv12l-P2)
+- **ViA-P2:** a P2 branch added to the ViA detector
+- **V4:** our custom tracker
+- **JDE identity head:** a lightweight alternative to a separate ReID model. It produces 128-D identity embeddings directly from detector features (plain JDE for the ablation, FiLM-conditioned in the final model).
+- **r (continuous reliability weighting):** a component we designed and tested. It is disabled in the final TIR-JDE.
+- **Selective FiLM** association (TIR-JDE)
+
+The ViA detector and the Strong Baseline belong to the reference work.
 
 **Lower-resolution inference.** Stage 2 (YOLOv12l-P2) + V4 ran at 960 px and scored 64.50 HOTA, **1.75 points above** ViA + Strong Baseline at 1600 px. Both the detector and tracker changed, so this comparison measures the complete systems. It does not establish a lower training cost. The final 1600 px TIR-JDE system gained a further 0.58 HOTA over Stage 2, which retained the highest MOTA.
 
