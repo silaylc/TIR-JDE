@@ -148,6 +148,8 @@ The study uses the Beyond Strong Baseline (BSB) sequence-wise split of the 4th A
 
 Download the data from the [BSB project](https://github.com/wish44165/YOLOv12-BoT-SORT-ReID). Except for the annotated demonstration excerpts above, raw imagery, non-public labels and generated result archives are not included in this repository.
 
+Exploratory data analysis of the BSB training split: [EDA report](docs/eda/bsb_eda.html) (download the file and open it in a browser).
+
 ## Repository structure
 
 | Path | Purpose |
