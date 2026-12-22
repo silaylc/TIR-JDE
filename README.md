@@ -87,7 +87,9 @@ The MP4 files retain the full 360-frame comparison excerpts and original frame r
 | ViA-P2 + V4 | 84.51 | 87.10 | 82.07 | 93.25 | 156 |
 | ViA-P2 + V4 + selective FiLM/JDE | **84.75** | **87.11** | **82.53** | **93.60** | **153** |
 
-### Exploratory local comparison (98 sequences)
+### Local Evaluation (98 Sequences)
+
+These exploratory results come from a non-blind local evaluation using TrackEval S0. See [evaluation protocol and limitations](docs/final_system.md#evaluation-and-limitations).
 
 | Method | HOTA ↑ | MOTA ↑ | IDF1 ↑ | AssA ↑ | IDSW ↓ |
 |---|---:|---:|---:|---:|---:|
@@ -98,7 +100,7 @@ The MP4 files retain the full 360-frame comparison excerpts and original frame r
 
 Stage 2 is the earlier large-model research configuration (YOLOv12l-P2, 960 px input). The final nano-based detector (1600 px input) with selective FiLM improves HOTA by 0.58 points and reduces ID switches by 17.1% compared with Stage 2 + V4; Stage 2 retains the highest MOTA. These are end-to-end system results, not an isolated comparison of detector architectures or computational efficiency.
 
-Scores are shown on a 0–100 scale. The 98-sequence comparison is a local, Track-3-derived evaluation; earlier development included test-label-informed experiments, so these numbers are exploratory and not an independent blind test or official leaderboard scores. The selected final prediction pipeline uses only the publicly provided first-frame initialization and image-derived predictions. The observed HOTA increase over ViA + Strong Baseline is 2.33 points, while ID switches decrease by 71.2%.
+Against ViA + Strong Baseline, TIR-JDE improved HOTA by 2.33 points and reduced ID switches by 71.2%.
 
 See [final experiment notes](docs/final_system.md) for the evaluation scope, limitations, and selected settings. Existing historical experiments remain in [docs/experiments.md](docs/experiments.md).
 
