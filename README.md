@@ -24,13 +24,13 @@ Capstone research project
 | **65.08** | **81.38** | **907** |
 | +2.33 points | +4.28 points | −71.2% |
 
-*Local comparison on 98 BSB test sequences relative to ViA + Strong Baseline. See [results](#results).*
+*Measured on the complete BSB test set (98 sequences, 74,537 frames), relative to ViA + Strong Baseline. See [results](#results).*
 
 Tracking tiny thermal targets is challenging because low spatial resolution, ambiguous appearance, and camera motion can make identity assignment unreliable. TIR-JDE extends the ViA YOLOv12n detector with a stride-4 P2 prediction branch. It uses degradation-conditioned identity features only when motion cues leave candidate matches ambiguous.
 
 ## Qualitative results
 
-The examples below are selected for visible improvements, not a representative sample of every test sequence. The same thermal footage is shown with method-specific track IDs; the HOTA and IDSW labels describe the entire sequence, not the displayed frame or clip.
+The videos illustrate selected tracking scenarios. Aggregate performance is evaluated on the complete test set, not just these examples. The same thermal footage is shown with method-specific track IDs; the HOTA and IDSW labels describe the entire sequence, not the displayed frame or clip. These examples are selected for visible improvements and are not a representative sample of all sequences.
 
 ### L_00 — identity stability
 
@@ -84,9 +84,9 @@ The MP4 files retain the full 360-frame comparison excerpts and original frame r
 
 **Detector adaptation.** With V4 fixed, adapting the pretrained ViA detector raised validation HOTA from 83.80 to 84.51 (+0.71 points) and reduced ID switches from 167 to 156. We ran **19 additional epochs** at 1600 × 1280. The first four trained the P2 branch with ViA frozen. Joint fine-tuning stopped after 15 epochs, with epoch 10 selected by the validation proxy. This count excludes ViA pretraining and separate identity-head training.
 
-### Local evaluation (98 BSB test sequences)
+### Full test-set evaluation (98 BSB sequences)
 
-These exploratory local results use the combined-sequence HOTA protocol (S0). They are not official leaderboard scores.
+The results below are measured tracking results from the completed evaluation on **all 98 BSB test sequences, comprising 74,537 frames**. The final checkpoint and tracker configuration were selected using the separate 16-sequence validation split. Test scoring uses TrackEval with combined-sequence HOTA (S0); these are project-reported test-set benchmark results, not an official leaderboard submission score.
 
 | Method | HOTA ↑ | MOTA ↑ | IDF1 ↑ | AssA ↑ | IDSW ↓ |
 |---|---:|---:|---:|---:|---:|
@@ -101,7 +101,9 @@ Against ViA + Strong Baseline, TIR-JDE improved HOTA by 2.33 points and reduced 
 
 ## Data
 
-The study uses the Beyond Strong Baseline (BSB) sequence-wise split of the 4th Anti-UAV Challenge Track-3 data. BSB contains 102 training and 98 test sequences; a fixed 16-sequence validation subset is used. The corrected BB2P_02 test archive has 1,240 frames. The full corrected test set comprises 74,537 frames.
+The study uses the Beyond Strong Baseline (BSB) sequence-wise split of the 4th Anti-UAV Challenge Track-3 data: 102 training-split sequences (including a fixed 16-sequence validation subset) and 98 separate test sequences. The corrected BB2P_02 test archive has 1,240 frames. The full corrected test set comprises 74,537 frames.
+
+**Evaluation protocol.** For the reported final system, checkpoint and tracker-setting selection are based on validation data, not test scores. At test-time inference, only the protocol-provided first-frame initialization annotations are supplied to the tracker; annotations from subsequent frames are used to evaluate predictions, not as tracker inputs. The final system includes offline trajectory refinement.
 
 Download the data from the [BSB project](https://github.com/wish44165/YOLOv12-BoT-SORT-ReID). Except for the annotated demonstration excerpts above, raw imagery, non-public labels and generated result archives are not included in this repository.
 
@@ -121,7 +123,7 @@ Download the data from the [BSB project](https://github.com/wish44165/YOLOv12-Bo
 | Checkpoint | Role |
 |---|---|
 | [best_joint.pt](weights/best_joint.pt) | Final ViA-P2 detector, joint epoch 10 |
-| [YOLOv12l-P2 Stage 2](weights/stage2/) | Earlier 960 px detector, epoch 10 (`last.pt`), 64.50 local HOTA with V4 |
+| [YOLOv12l-P2 Stage 2](weights/stage2/) | Earlier 960 px detector, epoch 10 (`last.pt`), 64.50 test-set HOTA with V4 |
 | [best_branch.pt](weights/best_branch.pt) | P2 initializer required by the detector script |
 | [joint_jde_film_best.pt](weights/joint_jde_film_best.pt) | Final FiLM-conditioned identity head, 25,000 steps |
 | [joint_jde_best.pt](weights/joint_jde_best.pt) | Plain JDE identity head for the ablation, 25,000 steps |
@@ -157,7 +159,7 @@ conda activate tir-jde
 make requirements
 ```
 
-The final detector requires the compatible ViA YOLOv12 fork and its checkpoints; the final tracker requires its BoT-SORT implementation and cached detector/identity outputs. See the [final system notes](docs/final_system.md) for prerequisites and release status. The earlier CLI remains documented in [docs/pipeline.md](docs/pipeline.md); it is not a one-command reproduction of the final results.
+The reported full-test-set evaluation was completed using the research pipeline. The repository provides the detector scripts, model checkpoints and tracker implementation for reproducing that workflow. The final detector requires the compatible ViA YOLOv12 fork and its checkpoints; the final tracker requires its BoT-SORT implementation and cached detector/identity outputs. See the [final system notes](docs/final_system.md) for prerequisites and release-specific reproduction details. The earlier CLI documented in [docs/pipeline.md](docs/pipeline.md) is distinct from the final research workflow.
 
 ## References and acknowledgements
 
