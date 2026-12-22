@@ -26,7 +26,29 @@ Capstone research project
 
 *Single-run evaluation on the 98 BSB test sequences with a frozen configuration, relative to ViA + Strong Baseline. See [results](#results).*
 
-Tracking tiny thermal targets is challenging because low spatial resolution, ambiguous appearance, and camera motion can make identity assignment unreliable. TIR-JDE extends the ViA YOLOv12n detector with a stride-4 P2 prediction branch. It uses degradation-conditioned identity features only when motion cues leave candidate matches ambiguous.
+## Problem
+
+A UAV in thermal infrared video often covers fewer than eight pixels and carries almost no texture. Low contrast and camera motion make both detection and identity assignment difficult.
+
+## What this project contributes
+
+**1. A P2 detection branch for very small targets.** A stride-4 branch is added to the ViA YOLOv12n detector. In the initial YOLOv12-L experiment, the share of targets under 8 px with no candidate anchor fell from **38.0% to 0.8%**.
+
+**2. Degradation-conditioned identity embeddings.** Each target's signal-to-noise ratio, contrast and area condition a 128-D identity embedding through FiLM. In a controlled experiment, top-1 identity retrieval at a 30-frame gap rose from **48.35% to 50.93%**.
+
+**3. Appearance only when it is needed.** Matching is motion-first (NWD, adaptive Kalman filter, camera motion compensation). Appearance is used only when several candidates are ambiguous. In an identity probe, appearance alone (78%) was weaker than position alone (86%), but it was correct in 53% of the cases where position failed.
+
+### Methods in this README
+
+| Method | What it is | Origin |
+|---|---|---|
+| ViA + Strong Baseline | Published detector and tracker | Reference |
+| ViA + V4 | ViA detector with the V4 tracker | Reference detector, **our tracker** |
+| **Stage 2 + V4** | First large-model detector (YOLOv12l-P2) with V4 | **Ours** (first version) |
+| **ViA-P2 + V4** | ViA YOLOv12n extended with a P2 branch, with V4 | **Ours** (intermediate version) |
+| **TIR-JDE** | ViA-P2 + V4 + selective FiLM identity embeddings | **Ours** (final system) |
+
+ViA weights, YOLOv12 and BoT-SORT are prior work. V4 is this project's tracker configuration built on BoT-SORT.
 
 ## Qualitative results
 
@@ -36,7 +58,7 @@ The examples below are selected for visible improvements, not a representative s
 
 ![L_00 three-way comparison and enlarged target](docs/media/l00-comparison.jpg)
 
-| ViA + Strong Baseline | ViA-P2 + V4 | Final TIR-JDE |
+| Reference: ViA + Strong Baseline | Ours: ViA-P2 + V4 | **Ours: TIR-JDE** |
 |:---:|:---:|:---:|
 | HOTA 56.42 · IDSW 105 | HOTA 65.75 · IDSW 57 | **HOTA 67.47 · IDSW 55** |
 
@@ -46,7 +68,7 @@ The examples below are selected for visible improvements, not a representative s
 
 ![B_01 tracking comparison with enlarged targets](docs/media/b01-comparison.jpg)
 
-| ViA + Strong Baseline | ViA-P2 + V4 | Final TIR-JDE |
+| Reference: ViA + Strong Baseline | Ours: ViA-P2 + V4 | **Ours: TIR-JDE** |
 |:---:|:---:|:---:|
 | HOTA 75.89 · IDSW 7 | HOTA 75.01 · IDSW 7 | **HOTA 77.69 · IDSW 5** |
 
@@ -58,7 +80,7 @@ Relative to ViA-P2 + V4 (motion-only association), the final configuration impro
 
 ![TF_06 tracking comparison with enlarged targets](docs/media/tf06-comparison.jpg)
 
-| ViA + Strong Baseline | ViA-P2 + V4 | Final TIR-JDE |
+| Reference: ViA + Strong Baseline | Ours: ViA-P2 + V4 | **Ours: TIR-JDE** |
 |:---:|:---:|:---:|
 | HOTA 60.47 · IDSW 28 | HOTA 83.93 · IDSW 1 | **HOTA 83.93 · IDSW 1** |
 
@@ -78,22 +100,35 @@ The MP4 files retain the full 360-frame comparison excerpts and original frame r
 
 | Method | HOTA ↑ | DetA ↑ | AssA ↑ | IDF1 ↑ | IDSW ↓ |
 |---|---:|---:|---:|---:|---:|
-| ViA + V4 | 83.80 | 86.26 | 81.51 | 92.93 | 167 |
-| ViA-P2 + V4 | 84.51 | 87.10 | 82.07 | 93.25 | 156 |
-| ViA-P2 + V4 + selective FiLM/JDE | **84.75** | **87.11** | **82.53** | **93.60** | **153** |
+| ViA + V4 (reference detector, our tracker) | 83.80 | 86.26 | 81.51 | 92.93 | 167 |
+| **Ours:** ViA-P2 + V4 | 84.51 | 87.10 | 82.07 | 93.25 | 156 |
+| **Ours: TIR-JDE** (ViA-P2 + V4 + selective FiLM/JDE) | **84.75** | **87.11** | **82.53** | **93.60** | **153** |
 
 ### Evaluation (98 Sequences)
 
 | Method | HOTA ↑ | MOTA ↑ | IDF1 ↑ | AssA ↑ | IDSW ↓ |
 |---|---:|---:|---:|---:|---:|
-| ViA (YOLOv12n) + Strong Baseline | 62.75 | 70.67 | 77.10 | 64.48 | 3149 |
-| Stage 2 (YOLOv12l-P2) + V4 | 64.50 | **72.71** | 80.94 | 67.62 | 1094 |
-| ViA-P2 (YOLOv12n) + V4 | 65.01 | 72.65 | 81.30 | 68.31 | 943 |
-| TIR-JDE (YOLOv12n-P2) + selective FiLM | **65.08** | 72.66 | **81.38** | **68.46** | **907** |
+| Reference: ViA (YOLOv12n) + Strong Baseline | 62.75 | 70.67 | 77.10 | 64.48 | 3149 |
+| **Ours:** Stage 2 (YOLOv12l-P2) + V4 | 64.50 | **72.71** | 80.94 | 67.62 | 1094 |
+| **Ours:** ViA-P2 (YOLOv12n) + V4 | 65.01 | 72.65 | 81.30 | 68.31 | 943 |
+| **Ours: TIR-JDE** (YOLOv12n-P2 + selective FiLM) | **65.08** | 72.66 | **81.38** | **68.46** | **907** |
 
 Stage 2 is the earlier large-model research configuration (YOLOv12l-P2, 960 px input). The final nano-based detector (1600 px input) with selective FiLM improves HOTA by 0.58 points and reduces ID switches by 17.1% compared with Stage 2 + V4; Stage 2 retains the highest MOTA. These are end-to-end system results, not an isolated comparison of detector architectures.
 
 Against ViA + Strong Baseline, TIR-JDE improved HOTA by 2.33 points and reduced ID switches by 71.2%.
+
+### Identity computation cost
+
+| Per frame | JDE head | Separate ReID network |
+|---|---:|---:|
+| Identity computation | **0.78 ms** | 40.47 ms |
+| Detector + identity | ~38.5 ms | ~78.2 ms |
+
+*Single GPU run with an early JDE head, not the final FiLM head. Tracking time is not included.*
+
+### Limitations
+
+Track fragmentation remains open: TIR-JDE produces 18,223 fragmentations and the Strong Baseline 17,651.
 
 ## Data
 
