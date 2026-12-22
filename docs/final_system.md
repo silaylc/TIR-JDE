@@ -57,5 +57,3 @@ The command writes 10-column internal MOT files, per-sequence receipts and aggre
 ## Evaluation and limitations
 
 See the README for validation and exploratory local comparison. HOTA is computed using combined-sequence TrackEval S0; per-sequence arithmetic HOTA is a distinct S1 score. All values are in percent points. The exact local 98-sequence S0 HOTA values were 62.7502 / 65.0104 / 65.0814 for ViA + SB / Joint P2 + V4 / final TIR-JDE respectively. IDSW was 3,149 / 943 / 907. Fragmentations were 17,651 / 18,248 / 18,223: identity switches improved substantially, but fragmentation did not beat SB.
-
-The strongest improvements are not universal. For example, local HOTA gains against SB were +23.46 points on TF_06 and +22.36 on B_00; T_13 regressed by 5.91 points. Qualitative examples chosen for largest gains must be labelled outcome-selected and should not be used to infer performance on unseen scenes. Public previews should be published only in accordance with dataset terms.
