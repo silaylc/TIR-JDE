@@ -68,20 +68,7 @@ The MP4 files retain the full 360-frame comparison excerpts and original frame r
 
 ## Final architecture
 
-```mermaid
-flowchart TD
-    A[Thermal frame] --> B[ViA YOLOv12n backbone and neck]
-    B --> C[P2 / P3 / P4 / P5 detection head]
-    B --> D[P2 and P3 ROI Align]
-    C --> E[Boxes and confidence scores]
-    E --> D
-    E --> F[V4 motion tracker]
-    D --> G[Box-level FiLM + 128D identity head]
-    G --> H[Selective appearance association]
-    F --> H
-    H --> I[Calibration, motion stitching and interpolation]
-    I --> J[MOT tracks]
-```
+[![TIR-JDE architecture showing multiscale detection and the FiLM-conditioned identity branch for selective association](docs/media/tir-jde-architecture.png)](docs/media/tir-jde-architecture.png)
 
 - **Small-object detection:** P2/P3/P4/P5 prediction, initialized from ViA and progressively fine-tuned.
 - **Identity representation:** ROI Align on P2 and P3, 512-dimensional concatenated features, 128-dimensional normalized embedding. The exposed final identity head is trained after detector selection on frozen features; it is not claimed to have been optimized jointly with detector losses end to end.
