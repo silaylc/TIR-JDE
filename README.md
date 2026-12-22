@@ -6,31 +6,60 @@
 
 **P2 small-object detection · FiLM-conditioned identity embeddings · Selective motion–appearance association**
 
+[![tests](https://github.com/silaylc/TIR-JDE/actions/workflows/tests.yml/badge.svg)](https://github.com/silaylc/TIR-JDE/actions/workflows/tests.yml)
+
 Capstone research project
 
-[Architecture](#final-architecture) · [Video demos](#qualitative-results) · [Benchmark](#results) · [Setup](#setup)
+[Overview](#overview) · [Results](#results) · [Video demos](#qualitative-results) · [Setup](#setup) · [Documentation](#documentation) · [Limitations](#limitations)
 
 ![L_00 tracking comparison](docs/media/l00-preview.gif)
 
-**L_00 — Strong Baseline vs. ViA-P2 + V4 vs. TIR-JDE**  
+**L_00 — Strong Baseline vs. ViA-P2 + V4 vs. TIR-JDE**
 [Watch the full comparison (MP4)](docs/media/l00-comparison.mp4)
 
 </div>
 
-## Research highlights
+## Overview
+
+### Problem
+
+Tracking a UAV in thermal infrared imagery is difficult because the targets are very small. For targets only a few pixels wide, appearance cues are weak. As the camera moves, targets can be confused with one another, and the tracker may assign a new identity to the same object. These identity switches (ID switches) substantially reduce tracking quality.
+
+### Approach
+
+TIR-JDE addresses this problem in three steps:
+
+1. **Better detection:** a stride-4 (P2) prediction branch is added to the YOLOv12n detector, so very small targets are also captured on a finer feature map.
+2. **Motion-based tracking:** the main association relies on target motion. A Kalman filter predicts the target position, sparse optical flow compensates for camera motion, and Normalized Wasserstein Distance (NWD) measures box similarity.
+3. **Selective appearance cues:** identity (appearance) features are not used for every match. They are used only in ambiguous cases, where several candidates lie close together. Degradation cues (low contrast, small area) determine how reliable these features are.
+
+### Result
+
+On the BSB test sequences (98 sequences), compared with ViA + Strong Baseline, this approach improves HOTA by 2.33 points and reduces ID switches by 71.2%. These are the results of a single run with a configuration frozen beforehand. See [Evaluation protocol](#evaluation-protocol) and [Limitations](#limitations).
+
+### Highlights
 
 | HOTA ↑ | IDF1 ↑ | ID switches ↓ |
 |:---:|:---:|:---:|
 | **65.08** | **81.38** | **907** |
 | +2.33 points | +4.28 points | −71.2% |
 
-*Exploratory local evaluation on 98 sequences, relative to ViA + Strong Baseline. See [evaluation scope](#results).*
+*Exploratory local evaluation on 98 sequences, relative to ViA + Strong Baseline. See [Evaluation protocol](#evaluation-protocol).*
 
-Tracking tiny thermal targets is challenging because low spatial resolution, ambiguous appearance, and camera motion can make identity assignment unreliable. TIR-JDE extends the ViA YOLOv12n detector with a stride-4 P2 prediction branch and combines motion-based tracking with degradation-conditioned identity features only when candidate matches are ambiguous.
+### Method names used in this repository
+
+| Name | Meaning |
+|---|---|
+| ViA (YOLOv12n) | Published single-class YOLOv12n detector weights, the starting point of the detector |
+| Strong Baseline (SB) | YOLOv12 detector + BoT-SORT + FastReID, upstream code |
+| Dist-Tracker | Motion-only tracker with NWD/SSQ box loss |
+| ViA-P2 + V4 | ViA detector with the stride-4 P2 branch, tracked with the V4 motion tracker |
+| Stage 2 | Earlier large-model research configuration (YOLOv12l-P2, 960 px input) |
+| TIR-JDE | Final system: YOLOv12n-P2 detector + selective FiLM identity association |
 
 ## Qualitative results
 
-The examples below are selected for visible improvements, not a representative sample of every test sequence. The same thermal footage is shown with method-specific track IDs; the HOTA and IDSW labels describe the entire sequence, not the displayed frame or clip. 
+The examples below are selected for visible improvements, not a representative sample of all test sequences. The same thermal footage is shown with method-specific track IDs. The HOTA and IDSW labels describe the entire sequence, not the displayed frame or clip.
 
 ### L_00 — identity stability
 
@@ -50,21 +79,23 @@ The examples below are selected for visible improvements, not a representative s
 |:---:|:---:|:---:|
 | HOTA 75.89 · IDSW 7 | HOTA 75.01 · IDSW 7 | **HOTA 77.69 · IDSW 5** |
 
-The final selective FiLM/JDE configuration improves HOTA by 2.68 points over the motion-only V4 configuration in this sequence.
+The final selective FiLM/JDE configuration improves HOTA by 2.68 points over the motion-only V4 configuration on this sequence.
 
 [Watch the B_01 comparison video](docs/media/b01-comparison.mp4)
 
-### TF_06 — very small distant targets
+### TF_06 — very small, distant targets
 
 ![TF_06 tracking comparison with enlarged targets](docs/media/tf06-comparison.jpg)
 
 | ViA + Strong Baseline | ViA-P2 + V4 | Final TIR-JDE |
 |:---:|:---:|:---:|
-| HOTA 60.47 · IDSW 28 | HOTA 83.93 · IDSW 1 | **HOTA 83.93 · IDSW 1** |
+| HOTA 60.47 · IDSW 28 | HOTA 83.93 · IDSW 1 | HOTA 83.93 · IDSW 1 |
+
+On this sequence, ViA-P2 + V4 and the final TIR-JDE obtain identical scores.
 
 [Watch the TF_06 comparison video](docs/media/tf06-comparison.mp4)
 
-The MP4 files retain the full 360-frame comparison excerpts and original frame rate, re-encoded for repository distribution at 1920 pixels wide. The animated preview is a shorter, lower-resolution excerpt. Source: BSB test imagery ([Chen, Yu-Hsi, 2025](https://doi.org/10.5281/zenodo.16299533)); visualizations add tracking annotations, method labels and crops. See [media notes](docs/media/README.md).
+The MP4 files keep the full 360-frame comparison excerpts at the original frame rate, re-encoded at 1920 pixels wide. The animated preview is a shorter, lower-resolution excerpt. Source: BSB test imagery ([Chen, Yu-Hsi, 2025](https://doi.org/10.5281/zenodo.16299533)). The visualizations add tracking annotations, method labels and crops. See [media notes](docs/media/README.md).
 
 <a name="final-architecture"></a>
 
@@ -80,7 +111,7 @@ The MP4 files retain the full 360-frame comparison excerpts and original frame r
 | ViA-P2 + V4 | 84.51 | 87.10 | 82.07 | 93.25 | 156 |
 | ViA-P2 + V4 + selective FiLM/JDE | **84.75** | **87.11** | **82.53** | **93.60** | **153** |
 
-### Evaluation (98 Sequences)
+### Evaluation (98 sequences)
 
 | Method | HOTA ↑ | MOTA ↑ | IDF1 ↑ | AssA ↑ | IDSW ↓ |
 |---|---:|---:|---:|---:|---:|
@@ -89,42 +120,68 @@ The MP4 files retain the full 360-frame comparison excerpts and original frame r
 | ViA-P2 (YOLOv12n) + V4 | 65.01 | 72.65 | 81.30 | 68.31 | 943 |
 | TIR-JDE (YOLOv12n-P2) + selective FiLM | **65.08** | 72.66 | **81.38** | **68.46** | **907** |
 
-Stage 2 is the earlier large-model research configuration (YOLOv12l-P2, 960 px input). The final nano-based detector (1600 px input) with selective FiLM improves HOTA by 0.58 points and reduces ID switches by 17.1% compared with Stage 2 + V4; Stage 2 retains the highest MOTA. These are end-to-end system results, not an isolated comparison of detector architectures or computational efficiency.
+Stage 2 is the earlier large-model research configuration. The final nano-based detector (1600 px input) with selective FiLM improves HOTA by 0.58 points and reduces ID switches by 17.1% compared with Stage 2 + V4. Stage 2 keeps the highest MOTA. These are end-to-end system results, not an isolated comparison of detector architectures or computational efficiency.
 
-Against ViA + Strong Baseline, TIR-JDE improved HOTA by 2.33 points and reduced ID switches by 71.2%.
+Compared with ViA + Strong Baseline, TIR-JDE improves HOTA by 2.33 points and reduces ID switches by 71.2%.
+
+### Evaluation protocol
+
+The 98-sequence table reports the BSB test set. These results were produced in a single run with the configuration frozen beforehand; no settings were changed after test results were observed. The refactored command-line tracker ([final system notes](docs/final_system.md)) has not yet been rerun over the full dataset. The reported numbers come from the original notebook pipeline.
 
 ## Data
 
-The study uses the Beyond Strong Baseline (BSB) sequence-wise split of the 4th Anti-UAV Challenge Track-3 data. BSB contains 102 training and 98 test sequences; a fixed 16-sequence validation subset is used. The corrected BB2P_02 test archive has 1,240 frames. The full corrected test set comprises 74,537 frames.
+The study uses the Beyond Strong Baseline (BSB) sequence-wise split of the 4th Anti-UAV Challenge Track 3 data. BSB contains 102 training and 98 test sequences. A fixed 16-sequence validation subset is taken from the training sequences. The corrected BB2P_02 test archive has 1,240 frames. The full corrected test set comprises 74,537 frames.
 
 Download the data from the [BSB project](https://github.com/wish44165/YOLOv12-BoT-SORT-ReID). Except for the annotated demonstration excerpts above, raw imagery, non-public labels, model weights and generated result archives are not included in this repository.
+
+Two training sequences are excluded because their labels are wrong or incomplete in the BSB release (T_13: wrong label; BB2P_01: missing label). See [`data/splits`](data/splits/README.md) for details.
 
 ## Repository structure
 
 | Path | Purpose |
 |---|---|
-| `tir_jde/` | Research implementation |
-| `configs/` | Model, experiment and tracking configurations |
-| `data/splits/` | Sequence split definitions |
-| `docs/` | Method, experiment history and reproducibility notes |
-| `tests/` | Unit and smoke tests |
-| `notebooks/` | Research notebooks, when packaged for release |
+| `tir_jde/` | Research implementation: dataset preparation, adapters, evaluation, trackers |
+| `configs/` | Model, data, experiment and tracking configurations ([guide](configs/README.md)) |
+| `data/splits/` | Sequence split definitions ([guide](data/splits/README.md)) |
+| `baselines/` | Baseline notes and pinned upstream commits ([guide](baselines/README.md)) |
+| `scripts/final/` | Final GPU training and inference scripts |
+| `docker/` | Container definition |
+| `docs/` | Method, pipeline, experiment history and reproducibility notes |
+| `notebooks/` | Experiment notebooks (to be cleaned and added) |
+| `tests/` | Unit and smoke tests ([guide](tests/README.md)) |
 
 ## Setup
-
-The original package and baseline pipeline are retained.
 
 ```bash
 make create_environment
 conda activate tir-jde
 make requirements
+make test
 ```
 
-The final detector requires the compatible ViA YOLOv12 fork and its checkpoints; the final tracker requires its BoT-SORT implementation and cached detector/identity outputs. See the [final system notes](docs/final_system.md) for prerequisites and release status. The earlier CLI remains documented in [docs/pipeline.md](docs/pipeline.md); it is not a one-command reproduction of the final results.
+The final detector requires the compatible ViA YOLOv12 fork and its checkpoints. The final tracker requires its BoT-SORT implementation and cached detector/identity outputs. See the [final system notes](docs/final_system.md) for prerequisites and release status.
+
+The command-line pipeline described in [docs/pipeline.md](docs/pipeline.md) is the documented entry point for the baseline comparison. It is not a one-command reproduction of the final TIR-JDE results.
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [Final system](docs/final_system.md) | Final detector, identity path, association, reproduction status |
+| [Experiments](docs/experiments.md) | Experiment log: pre-registration, statistics, decisions |
+| [Model comparison pipeline](docs/pipeline.md) | Preprocessing, training, evaluation and MLflow logging |
+| [Common detector](docs/pilot.md) | Shared detector used by all compared trackers |
+
+## Limitations
+
+- The final command-line tracker has not been rerun over the full dataset (see [Evaluation protocol](#evaluation-protocol)).
+- Fragmentation did not improve over Strong Baseline (17,651 / 18,248 / 18,223 for ViA + SB, ViA-P2 + V4 and TIR-JDE). Identity switches improved substantially.
+- The tracker operates on cached detections and runs with offline refinement, so it should not be described as a strictly online tracker.
+- Experiments use one seed; effects of individual settings were not measured separately.
 
 ## References and acknowledgements
 
-These references cover the final system and alternative approaches reviewed during development. The [implementation notes](docs/final_system.md) describe which components the selected model uses.
+These references cover the final system and alternative approaches reviewed during development. The [final system notes](docs/final_system.md) describe which components the selected model uses.
 
 | Topic | Papers and resources |
 |---|---|

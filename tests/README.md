@@ -1,14 +1,14 @@
-# Testler
+# Tests
 
-GPU ve baseline ortamı gerektirmez; sentetik bir veri seti (`conftest.py`) kullanılır.
+No GPU or baseline environment is required. The tests use a synthetic dataset (`conftest.py`).
 
-| Dosya | Kapsam |
+| File | Coverage |
 |---|---|
-| `test_experiment.py` | config birleştirme, değişkenler, override, run adı, config hash |
-| `test_dataset.py` | split, preprocess çıktıları (YOLO, ReID, takip girdisi, GT) |
-| `test_eval.py` | TrackEval sarmalayıcısı (mükemmel / ID değişimi / eksik tahmin) |
-| `test_adapters.py` | adaptör komutları, sahte `ultralytics` ile runner, pip paketi koruması |
-| `test_pipeline.py` | uçtan uca: preprocess → train → evaluate → visualize → compare, MLflow kaydı |
+| `test_experiment.py` | config merging, variables, overrides, run names, config hash |
+| `test_dataset.py` | splits, preprocessing outputs (YOLO, ReID, tracker input, ground truth) |
+| `test_eval.py` | TrackEval wrapper (perfect / ID switch / missing prediction cases) |
+| `test_adapters.py` | adapter commands, runner with a fake `ultralytics`, pip package guard |
+| `test_pipeline.py` | end to end: preprocess → train → evaluate → visualize → compare, MLflow logging |
 
 ```bash
 pytest

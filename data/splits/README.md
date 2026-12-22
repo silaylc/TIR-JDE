@@ -1,31 +1,27 @@
-# Sekans bölümleri
+# Sequence splits
 
-Bu klasördeki listeler Git'e eklenir ve bir kez oluşturulduktan sonra değiştirilmez. Her satırda bir sekans adı.
+The lists in this folder are committed to Git and are not changed once created. Each line holds one sequence name.
 
-- `bsb_train.txt`: BSB eğitim sekansları (102)
-- `bsb_test.txt`: BSB test sekansları (98, etiketler gizli)
-- `val.txt`: BSB eğitim sekanslarından ayrılan doğrulama grubu. Bir kez oluşturulur:
+- `bsb_train.txt`: BSB training sequences (102)
+- `bsb_test.txt`: BSB test sequences (98; labels are withheld)
+- `val.txt`: validation group held out from the BSB training sequences. It is created once:
   ```bash
   python -m tir_jde.pipeline make-val strong_baseline_bsb --fraction 0.15 --seed 0
   ```
-  Her ailenin (`BB2P_02` → `BB2P`) %15'i, en az bir sekans, sabit seed'le rastgele seçilir; her ailede en az
-  bir sekans eğitimde kalır. Böylece doğrulamadaki aile karışımı eğitim verisindekiyle aynı oranda olur
-  (16 sekans: T 5, C 3, diğer ailelerden 1'er; Takeoff tek sekans olduğu için eğitimde kalır).
-  **Sahne kümeleri bölünmez:** neredeyse aynı çekimler (görüntü parmak izi benzerliği ≥ 0.999) ya bütünüyle
-  doğrulamaya ya bütünüyle eğitime gider; aksi hâlde doğrulama skoru sızıntıyla şişer.
-  Dosya zaten varsa komut `--force` olmadan çalışmaz.
-- `bsb_track3_map.csv`: her BSB eğitim sekansının Track 3 (`MultiUAV-xxx`) karşılığı ve sahne kümesi.
-  Etiketler karşılaştırılarak eşleştirildi (102/102 tekil); BSB eğitim etiketleri Track 3 ile birebir aynı.
+  For each family (`BB2P_02` → `BB2P`), 15% of its sequences (at least one) are drawn at random with a fixed seed. Every family keeps at least one sequence in training, so the family mix in validation matches the training data (16 sequences: 5 from T, 3 from C, one from each other family; Takeoff has a single sequence and stays in training).
+  **Scene clusters are never split.** Near-identical recordings (image fingerprint similarity ≥ 0.999) go entirely to validation or entirely to training. Otherwise the validation score would be inflated by leakage.
+  The command does not run without `--force` if the file already exists.
+- `bsb_track3_map.csv`: for each BSB training sequence, its Track 3 counterpart (`MultiUAV-xxx`) and its scene cluster. Labels were matched against each other (102/102 unique). BSB training labels are identical to the Track 3 labels.
 
-Hiçbir bölümde kullanılmayan sekanslar `configs/data/bsb.yaml` → `exclude`: Strong Baseline'ın bildirdiği
-etiket hataları BSB'de düzeltilmemiş.
+Sequences that are not used in any split are listed under `exclude` in `configs/data/bsb.yaml`. The label errors in the Strong Baseline release were not corrected in BSB:
 
-| BSB | Track 3 | Sorun |
+| BSB | Track 3 | Issue |
 |---|---|---|
-| T_13 | MultiUAV-230 | yanlış etiket |
-| BB2P_01 | MultiUAV-294 | eksik etiket |
+| T_13 | MultiUAV-230 | wrong label |
+| BB2P_01 | MultiUAV-294 | missing label |
 
-Eğitim kümesi = `bsb_train.txt` − `val.txt` − `exclude` (84 sekans).
-- `dev.txt`: Takipçi geliştirme için seçilen birkaç sekans
+The training set is `bsb_train.txt` − `val.txt` − `exclude` (84 sequences).
 
-Listeler değişirse preprocess çıktısı yeni bir split hash'iyle ayrı klasöre yazılır.
+- `dev.txt`: a few sequences selected for tracker development.
+
+If a list changes, the preprocessing output is written to a new folder with a new split hash.

@@ -1,14 +1,14 @@
-# Sıfırdan takipçi
+# From-scratch tracker
 
-BoT-SORT'u adım adım yeniden yazarak bir takipçinin nasıl çalıştığını öğrenmek için.
+A step-by-step reimplementation of BoT-SORT, written to understand how a tracker works internally.
 
-Aşamalar:
+Stages:
 
-1. SORT: IoU maliyeti, Macar eşleştirmesi, iz yaşam döngüsü
-2. ByteTrack: iki turlu eşleştirme
-3. BoT-SORT Kalman: genişlik/yükseklikli durum
-4. GMC: kamera hareket düzeltmesi
-5. Görünüm füzyonu: iki kapı, görünüm hafızası
-6. TIR-JDE: bozulma koşullu güvenilirlik ağırlığı (r)
+1. SORT: IoU cost, Hungarian matching, track lifecycle
+2. ByteTrack: two-round association
+3. BoT-SORT Kalman: state with width and height
+4. GMC: camera motion compensation
+5. Appearance fusion: two gates, appearance memory
+6. TIR-JDE: degradation-conditioned reliability weight (`r`)
 
-Her aşama sahte tespitlerle (tools/) test edilir ve bir öncekiyle karşılaştırılır.
+Each stage is tested on synthetic detections (see [`tools/`](../../tools/README.md)) and compared with the previous stage.

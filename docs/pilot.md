@@ -1,79 +1,59 @@
-# Ortak dedektör
+# Common detector
 
-Katkımız tracker'da olduğu için başlık tablosundaki üç yöntem (Strong Baseline, Dist-Tracker, TIR-JDE) **aynı
-dedektörün** tespitlerini kullanır; yöntemler yalnızca tracker'da ayrışır.
+Because the contribution lies in the tracker, the three compared methods (Strong Baseline, Dist-Tracker, TIR-JDE) use the **same detector** output. The methods differ only in the tracker.
 
-- Başlangıç: SB'nin SOT ağırlığı (YOLOv12-L, 640).
-- Eğitim ayarları ve kutu kaybı: **Dist-Tracker'ınki** (Dist'in `train.py`'si + fork'unun `default.yaml`'ı,
-  NWD + SSQ kaybı).
-- Tek koşu, 10 epoch, bütün eğitim kareleri: `python -m tir_jde.pipeline train-detector common_detector_bsb seed=0`.
-- Ayarlar `configs/setting/common_detector.yaml`. Daha kısa bir deneme gerekirse `common_detector_bsb_pilot`
-  (aynı ayarlar, her 2. kare).
+- Starting point: the SOT weight of Strong Baseline (YOLOv12-L, 640 px).
+- Training settings and box loss: **those of Dist-Tracker** (Dist's `train.py` plus its fork's `default.yaml`; NWD + SSQ loss).
+- Single run, 10 epochs, all training frames: `python -m tir_jde.pipeline train-detector common_detector_bsb seed=0`.
+- Settings are in `configs/setting/common_detector.yaml`. For a shorter trial, use `common_detector_bsb_pilot` (same settings, every 2nd frame).
 
-## Eğitilmiş model
+## Trained model
 
-GitHub release [`detector-v1`](https://github.com/silaylc/TIR-JDE/releases/tag/detector-v1): `best.pt`
-(SHA-256 `9d6a270b5342d6038bafa8abc1fe6ff760cbd2cedf4736049ea5e72f216534a1`), val örnekleri ve tespit videosu.
-Val (16 sekans, 11.868 kare): mAP50 0.896, mAP50-95 0.526, recall 0.813, precision 0.873.
-Pipeline'da `model.detector.init=detector_v1` ile indirilir ve SHA-256 denetlenir.
+GitHub release [`detector-v1`](https://github.com/silaylc/TIR-JDE/releases/tag/detector-v1): `best.pt` (SHA-256 `9d6a270b5342d6038bafa8abc1fe6ff760cbd2cedf4736049ea5e72f216534a1`), validation examples and a detection video.
+Validation (16 sequences, 11,868 frames): mAP50 0.896, mAP50-95 0.526, recall 0.813, precision 0.873.
+The pipeline downloads it with `model.detector.init=detector_v1` and verifies the SHA-256.
 
-## Kod sürümü
+## Code version
 
-Dedektör, SB yazarının YOLOv12 kodunda (Ultralytics 8.3.63 fork'u) **a97bba3** commit'inde (2 Temmuz 2025) çalışır
-(`configs/model/common_detector.yaml`). Yazar 3 Temmuz 2025'te (255f987) kodu YOLOv12-turbo'ya geçirdi: dikkat
-katmanı `qkv` + 7×7 konum katmanı yerine `qk` + `v` + 5×5, L/X için MLP oranı 1.2 yerine 1.5. Yayınlanan
-`SOT_yolov12l.pt` ve `MOT_yolov12n.pt` eski sürümle kaydedildi; yeni kodda değerlendirme çöker, eğitimde ise
-Ultralytics yalnızca uyan tensörleri aktardığı için dikkat katmanları **sessizce rastgele** başlar. Runner bu yüzden
-her `.pt` başlangıcında ağırlığı kodla yeniden kurulan modelle karşılaştırır; tek bir tensör uymazsa eğitim
-başlamaz. SB'nin tracker'ı ve ReID'i kendi sabit kopyasında (`configs/model/strong_baseline.yaml`) kalır.
+The detector runs in the YOLOv12 code of the Strong Baseline author (an Ultralytics 8.3.63 fork) at commit **a97bba3** (2 July 2025) (`configs/model/common_detector.yaml`). On 3 July 2025 (commit 255f987) the upstream author moved the code to YOLOv12-turbo: the attention block changed from `qkv` + a 7×7 positional layer to `qk` + `v` + 5×5, and the MLP ratio for L/X changed from 1.2 to 1.5. The published `SOT_yolov12l.pt` and `MOT_yolov12n.pt` were saved with the old code. With the new code, evaluation crashes, and during training Ultralytics loads only the tensors that match, so the attention layers start **silently at random**. For this reason the runner compares every `.pt` starting checkpoint with a model rebuilt from the code; if a single tensor does not match, training does not start. Strong Baseline's tracker and ReID stay in their own pinned copy (`configs/model/strong_baseline.yaml`).
 
-## Başlangıç ağırlığı
+## Starting weights
 
-**SB'nin SOT ağırlığı** (`SOT_yolov12l.pt`): YOLOv12-L, 640 px, Track 1/2 SOT verisi, SOT val'inde AP50-95 0.672.
-Yazar reposundan (commit a97bba3) indirilir, SHA-256 denetlenir (`model.detector.pretrained.sot`).
+**Strong Baseline's SOT weight** (`SOT_yolov12l.pt`): YOLOv12-L, 640 px, trained on Track 1/2 SOT data, AP50-95 of 0.672 on the SOT validation set. It is downloaded from the upstream repository (commit a97bba3) and its SHA-256 is verified (`model.detector.pretrained.sot`).
 
-- Ağırlığın eğitim kaydındaki başlangıç `yolov12l.pt` (COCO); makale ise 1. aşamayı "sıfırdan" diye anlatıyor.
-  Raporda "SB'nin SOT ağırlığı" yazılır, COCO/sıfırdan ayrımı yapılmaz.
-- `MOT_yolov12n.pt` ve ReID `model_0016.pth` kullanılmaz: Track 3 eğitim verisinin tamamıyla, kare bazlı bölmeyle
-  eğitilmişler; BSB'nin 16 val sekansının hepsinin karelerini görmüşler, test sekanslarının ikizlerini de.
-- Açık kontrol: SOT verisi ile BSB val/test arasında sahne çakışması (SOT karelerine parmak izi).
+- The starting checkpoint recorded in the training log is `yolov12l.pt` (COCO). The paper describes stage 1 as training "from scratch". Reports use the name "Strong Baseline SOT weight" and do not distinguish COCO from scratch.
+- `MOT_yolov12n.pt` and the ReID checkpoint `model_0016.pth` are not used. They were trained on the full Track 3 training data with a frame-level split. They have seen all frames of the 16 BSB validation sequences, and also the twins of the test sequences.
+- Open check: scene overlap between the SOT data and BSB validation/test (frame fingerprinting).
 
-## Eğitim ayarları (Dist-Tracker ile karşılaştırmalı)
+## Training settings (compared with Dist-Tracker)
 
-| Ayar | Dist-Tracker | Ortak dedektör | Not |
+| Setting | Dist-Tracker | Common detector | Note |
 |---|---|---|---|
-| Model, başlangıç | YOLO12-s, sıfırdan | YOLOv12-L, SOT ağırlığı | ortak dedektör kararı |
-| Kutu kaybı | NWD + SSQ | NWD + SSQ (3 düzeltme, aşağıda) | |
+| Model, starting point | YOLO12-s, from scratch | YOLOv12-L, SOT weight | common detector decision |
+| Box loss | NWD + SSQ | NWD + SSQ (3 fixes, below) | |
 | imgsz | 640 | 640 | |
-| epochs | 50 | **10** | tek, kısa ince ayar |
-| batch | 16 | **32** | 64 daha hızlıydı ama `multi_scale` (960'a kadar) ile 80 GiB'a sığmaz; `nbs` 64 ile etkin batch aynı |
-| optimizer | auto | **SGD** | Dist'in uzun koşusunda auto SGD seçer; 10 epoch'ta AdamW'ye kayardı |
-| lr0, lrf, momentum, weight_decay | 0.01, 0.01, 0.937, 0.0005 | aynı | SB'nin kendi MOT ince ayarı da 0.01 |
-| warmup_epochs | 3 (50 epoch'ta) | **0.6** | aynı oran (3/50) |
-| close_mosaic | 10 (50 epoch'ta) | **2** | aynı oran; 10 olsa mosaic 10 epoch'ta hiç açılmazdı |
-| warmup_bias_lr, copy_paste, multi_scale | 0.1, 0.0, True | aynı | SB fork varsayılanları farklı (0.0, 0.1, False); açıkça yazılır |
-| mosaic, scale, translate, flip, hsv, mixup | Ultralytics varsayılanları | aynı | |
-| box, cls, dfl, nbs, amp | 7.5, 0.5, 1.5, 64, True | aynı | |
-| workers | 8 | 8 | A100 makinesinde 12 çekirdek: 8 veri işçisi, kalan çekirdekler ana süreç, val ve izleme için |
-| Doğrulama | Ultralytics varsayılanı | epoch sonlarında val'in her 10. karesi, sonda bütün val, `conf` 0.01 | eğitimi etkilemez |
+| epochs | 50 | **10** | single, short fine-tuning run |
+| batch | 16 | **32** | 64 was faster, but with `multi_scale` (up to 960) it does not fit in 80 GiB; `nbs` 64 keeps the effective batch size |
+| optimizer | auto | **SGD** | Dist's long run selects SGD automatically; in 10 epochs `auto` would switch to AdamW |
+| lr0, lrf, momentum, weight_decay | 0.01, 0.01, 0.937, 0.0005 | same | Strong Baseline's own MOT fine-tuning also uses 0.01 |
+| warmup_epochs | 3 (of 50 epochs) | **0.6** | same ratio (3/50) |
+| close_mosaic | 10 (of 50 epochs) | **2** | same ratio; with 10, mosaic would never be on in 10 epochs |
+| warmup_bias_lr, copy_paste, multi_scale | 0.1, 0.0, True | same | Strong Baseline fork defaults differ (0.0, 0.1, False); stated explicitly |
+| mosaic, scale, translate, flip, hsv, mixup | Ultralytics defaults | same | |
+| box, cls, dfl, nbs, amp | 7.5, 0.5, 1.5, 64, True | same | |
+| workers | 8 | 8 | on a 12-core A100 machine: 8 data workers, the rest for the main process, validation and logging |
+| Validation | Ultralytics default | every 10th frame at epoch ends, full validation set at the end, `conf` 0.01 | does not affect training |
 
-## Kutu kaybı: Dist-Tracker SSQ, üç düzeltmeyle
+## Box loss: Dist-Tracker SSQ with three fixes
 
-`tir_jde/modeling/adapters/_dist_ssq_loss.py`, Dist'in `BboxLoss`'unun (Shape-NWD + dinamik WIoU, DFL) uyarlaması;
-çalışma anında SB fork'unun `BboxLoss`'unun yerine konur (fork dosyaları değişmez). Yayınlanan Dist kodundaki üç
-hata makalenin anlattığı davranış için düzeltilir:
+`tir_jde/modeling/adapters/_dist_ssq_loss.py` adapts Dist's `BboxLoss` (Shape-NWD + dynamic WIoU, DFL). At run time it replaces the `BboxLoss` of the Strong Baseline fork; the fork's files are not modified. Three errors in the published Dist code are corrected to match the behaviour described in the paper:
 
-1. Wasserstein terimi normalize edilmemiş (ham kare mesafe); karma hassasiyette taşar, smoke testteki NaN box loss
-   bundandı. Düzeltme: `1 − exp(−√W₂ / C)`, `C = 5 × ortalama hedef boyutu` (Dist reposundaki kullanılmayan
-   `NWDLoss`'un normalizasyonu).
-2. Eğitim ilerlemesi kayba hiç ulaşmıyor (`batch['epoch']` Ultralytics'te yok); NWD → WIoU geçişi hiç olmuyor.
-   Düzeltme: `on_train_epoch_start` geri çağrısı `epoch / epochs` oranını kayba iletir.
-3. WIoU için IoU, `xyxy` kutulara varsayılan `xywh=True` ile hesaplanıyor. Düzeltme: `xywh=False`.
+1. The Wasserstein term was not normalised (raw squared pixel distance). It overflows in mixed precision; the NaN box loss in the smoke test came from this. Fix: `1 − exp(−√W₂ / C)` with `C = 5 × mean target size` (the normalisation of the unused `NWDLoss` in the Dist repository).
+2. Training progress never reached the loss (`batch['epoch']` does not exist in Ultralytics), so the NWD → WIoU switch never happened. Fix: an `on_train_epoch_start` callback passes `epoch / epochs` to the loss.
+3. For WIoU, IoU was computed on `xyxy` boxes with the default `xywh=True`. Fix: `xywh=False`.
 
-Tezde: "Dist-Tracker'ın kaybı makaledeki tanıma göre, yayınlanan koddaki üç hata düzeltilerek kullanıldı."
+## Limitations
 
-## Sınırlar (tezde yazılacak)
-
-- Tek koşu, tek tohum: ayarların etkisi ayrıca ölçülmedi; ayarlar Dist-Tracker'dan alındı.
-- Ortak dedektör SB'nin YOLOv12 kodunda eğitilir; Dist-Tracker'ın kendi dedektörü (YOLO12-s) ana tabloda yoktur.
-- SOT ağırlığının başlangıcı (COCO mu sıfırdan mı) yazar kaynaklarında çelişkili.
+- Single run, single seed: the effect of each setting was not measured separately. Settings were taken from Dist-Tracker.
+- The common detector is trained in the Strong Baseline's YOLOv12 code. Dist-Tracker's own detector (YOLO12-s) is not part of the main comparison.
+- The starting point of the SOT weight (COCO or from scratch) is described inconsistently in the upstream sources.

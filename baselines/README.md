@@ -1,18 +1,19 @@
-# Baseline'lar
+# Baselines
 
-Baseline kodları bu depoya kopyalanmaz. Her biri kendi deposunda, sabit bir commit'te ve kendi Python
-ortamında çalışır; TIR-JDE pipeline'ı onları `tir_jde/modeling/adapters/` altındaki adaptörlerle çağırır.
+Baseline code is not copied into this repository. Each baseline runs in its own repository, at a pinned commit, and in its own Python environment. The TIR-JDE pipeline calls them through the adapters in `tir_jde/modeling/adapters/`.
 
-| Model | Kullanılan depo (eğitilmemiş, yazar kodu) | Commit | Config |
+| Model | Repository used (untrained, upstream code) | Commit | Config |
 |---|---|---|---|
 | Strong Baseline | [silaylc/Yolov12_BoT-SORT_Re-ID](https://github.com/silaylc/Yolov12_BoT-SORT_Re-ID) | `4ecdd24` | `configs/model/strong_baseline.yaml` |
 | Dist-Tracker | [silaylc/YOLOv12-Dist-Tracker](https://github.com/silaylc/YOLOv12-Dist-Tracker) | `52b1729` | `configs/model/dist_tracker.yaml` |
 
-Kurallar:
-- Yazarların yayımladığı ağırlıklar kullanılmaz; iki baseline da BSB eğitim sekanslarında sıfırdan eğitilir.
-  (Strong Baseline'ın yazar ReID ağırlığı istenirse `model.reid.weights=<yol>` ile verilebilir.)
-- Kod değiştirilmez; adaptör yalnızca veri yolunu, seed'i ve config parametrelerini verir.
-- Depo yerel değişiklik içeriyorsa çalıştırma reddedilir.
-- Çıktılar MOTChallenge formatında yazılır ve `tir_jde/eval/` altındaki aynı TrackEval koduyla değerlendirilir.
+Rules:
 
-Ayrıntılar: [`docs/pipeline.md`](../docs/pipeline.md).
+- The published weights of the upstream authors are not used. Both baselines are trained from scratch on the BSB training sequences. (If the Strong Baseline ReID weight is wanted, it can be passed with `model.reid.weights=<path>`.)
+- The code is not modified. The adapter only passes the data path, the seed and the config parameters.
+- If the repository has local changes, the run is refused.
+- Outputs are written in MOTChallenge format and scored with the same TrackEval code in `tir_jde/eval/`.
+
+Details: [`docs/pipeline.md`](../docs/pipeline.md).
+
+Note: the common detector used in the main comparison is different from these baselines. It starts from the Strong Baseline SOT weight. See [`docs/pilot.md`](../docs/pilot.md).
