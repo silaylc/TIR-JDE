@@ -83,6 +83,14 @@ On TF_06, the final configuration matches ViA-P2 + V4 and does not improve on it
 
 The MP4 files retain the full 360-frame comparison excerpts and original frame rate, re-encoded for repository distribution at 1920 pixels wide. The animated preview is a shorter, lower-resolution excerpt. Source: BSB test imagery ([Chen, Yu-Hsi, 2025](https://doi.org/10.5281/zenodo.16299533)); visualizations add tracking annotations, method labels and crops. See [media notes](docs/media/README.md).
 
+### BB1_00 — zero identity switches
+
+![BB1_00 comparison of Strong Baseline and TIR-JDE with enlarged targets](docs/media/bb1-00-comparison.jpg)
+
+The Strong Baseline switches identities 17 times in this sequence, while TIR-JDE never does (**IDSW 17 → 0**). TIR-JDE also achieves a higher HOTA. The video covers all 750 frames and marks every identity switch.
+
+[Watch the BB1_00 comparison video](docs/media/bb1-00-comparison.mp4)
+
 <a name="final-architecture"></a>
 
 [![TIR-JDE architecture showing multiscale detection and the FiLM-conditioned identity branch for selective association](docs/media/tir-jde-architecture.png)](docs/media/tir-jde-architecture.png)
