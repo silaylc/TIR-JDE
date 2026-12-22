@@ -93,6 +93,8 @@ Stage 2 is the earlier large-model research configuration (YOLOv12l-P2, 960 px i
 
 Against ViA + Strong Baseline, TIR-JDE improved HOTA by 2.33 points and reduced ID switches by 71.2%.
 
+**Evaluation protocol.** The 98-sequence table reports the BSB test set. These results were produced in a single run with the configuration frozen beforehand; no settings were changed after test results were observed. The refactored command-line tracker ([final system notes](docs/final_system.md)) has not yet been rerun over the full dataset; the reported numbers come from the original notebook pipeline.
+
 ## Data
 
 The study uses the Beyond Strong Baseline (BSB) sequence-wise split of the 4th Anti-UAV Challenge Track-3 data. BSB contains 102 training and 98 test sequences; a fixed 16-sequence validation subset is used. The corrected BB2P_02 test archive has 1,240 frames. The full corrected test set comprises 74,537 frames.
