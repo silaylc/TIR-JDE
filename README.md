@@ -104,9 +104,12 @@ flowchart TD
 
 | Method | HOTA ↑ | MOTA ↑ | IDF1 ↑ | AssA ↑ | IDSW ↓ |
 |---|---:|---:|---:|---:|---:|
-| ViA + Strong Baseline | 62.75 | 70.67 | 77.10 | 64.48 | 3149 |
-| ViA-P2 + V4 | 65.01 | 72.65 | 81.30 | 68.31 | 943 |
-| TIR-JDE selective FiLM | **65.08** | **72.66** | **81.38** | **68.46** | **907** |
+| ViA (YOLOv12n) + Strong Baseline | 62.75 | 70.67 | 77.10 | 64.48 | 3149 |
+| Stage 2 (YOLOv12l-P2) + V4 | 64.50 | **72.71** | 80.94 | 67.62 | 1094 |
+| ViA-P2 (YOLOv12n) + V4 | 65.01 | 72.65 | 81.30 | 68.31 | 943 |
+| TIR-JDE (YOLOv12n-P2) + selective FiLM | **65.08** | 72.66 | **81.38** | **68.46** | **907** |
+
+Stage 2 is the earlier large-model research configuration (YOLOv12l-P2, 960 px input). The final nano-based detector (1600 px input) with selective FiLM improves HOTA by 0.58 points and reduces ID switches by 17.1% compared with Stage 2 + V4; Stage 2 retains the highest MOTA. These are end-to-end system results, not an isolated comparison of detector architectures or computational efficiency.
 
 Scores are shown on a 0–100 scale. The 98-sequence comparison is a local, Track-3-derived evaluation; earlier development included test-label-informed experiments, so these numbers are exploratory and not an independent blind test or official leaderboard scores. The selected final prediction pipeline uses only the publicly provided first-frame initialization and image-derived predictions. The observed HOTA increase over ViA + Strong Baseline is 2.33 points, while ID switches decrease by 71.2%.
 
