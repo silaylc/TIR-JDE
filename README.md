@@ -110,6 +110,8 @@ The results below are measured tracking results from the completed evaluation on
 | ViA-P2 (YOLOv12n) + V4 | **Ours** | 65.01 | 72.65 | 81.30 | 68.31 | 943 |
 | TIR-JDE (YOLOv12n-P2) + selective FiLM | **Ours** | **65.08** | 72.66 | **81.38** | **68.46** | **907** |
 
+**Why JDE?** A separate ReID model adds a considerable computational load to tracking. In our measurement, identity extraction took 40.47 ms per frame with a separate ReID model and 0.78 ms with the JDE head (measured with an early JDE head).
+
 **Our contributions:**
 - **Stage 2** detector (YOLOv12l-P2)
 - **ViA-P2:** a P2 branch added to the ViA detector
