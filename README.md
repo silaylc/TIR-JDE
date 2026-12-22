@@ -24,13 +24,13 @@ Capstone research project
 | **65.08** | **81.38** | **907** |
 | +2.33 points | +4.28 points | −71.2% |
 
-*Exploratory local evaluation on 98 sequences, relative to ViA + Strong Baseline. See [evaluation scope](#results).*
+*Single-run evaluation on the 98 BSB test sequences with a frozen configuration, relative to ViA + Strong Baseline. See [results](#results).*
 
-Tracking tiny thermal targets is challenging because low spatial resolution, ambiguous appearance, and camera motion can make identity assignment unreliable. TIR-JDE extends the ViA YOLOv12n detector with a stride-4 P2 prediction branch and combines motion-based tracking with degradation-conditioned identity features only when candidate matches are ambiguous.
+Tracking tiny thermal targets is challenging because low spatial resolution, ambiguous appearance, and camera motion can make identity assignment unreliable. TIR-JDE extends the ViA YOLOv12n detector with a stride-4 P2 prediction branch. It uses degradation-conditioned identity features only when motion cues leave candidate matches ambiguous.
 
 ## Qualitative results
 
-The examples below are selected for visible improvements, not a representative sample of every test sequence. The same thermal footage is shown with method-specific track IDs; the HOTA and IDSW labels describe the entire sequence, not the displayed frame or clip. 
+The examples below are selected for visible improvements, not a representative sample of every test sequence. The same thermal footage is shown with method-specific track IDs; the HOTA and IDSW labels describe the entire sequence, not the displayed frame or clip.
 
 ### L_00 — identity stability
 
@@ -50,7 +50,7 @@ The examples below are selected for visible improvements, not a representative s
 |:---:|:---:|:---:|
 | HOTA 75.89 · IDSW 7 | HOTA 75.01 · IDSW 7 | **HOTA 77.69 · IDSW 5** |
 
-The final selective FiLM/JDE configuration improves HOTA by 2.68 points over the motion-only V4 configuration in this sequence.
+Relative to ViA-P2 + V4 (motion-only association), the final configuration improves HOTA by 2.68 points on this sequence.
 
 [Watch the B_01 comparison video](docs/media/b01-comparison.mp4)
 
@@ -61,6 +61,8 @@ The final selective FiLM/JDE configuration improves HOTA by 2.68 points over the
 | ViA + Strong Baseline | ViA-P2 + V4 | Final TIR-JDE |
 |:---:|:---:|:---:|
 | HOTA 60.47 · IDSW 28 | HOTA 83.93 · IDSW 1 | **HOTA 83.93 · IDSW 1** |
+
+On TF_06, the final configuration matches ViA-P2 + V4 and does not improve on it.
 
 [Watch the TF_06 comparison video](docs/media/tf06-comparison.mp4)
 
@@ -89,7 +91,7 @@ The MP4 files retain the full 360-frame comparison excerpts and original frame r
 | ViA-P2 (YOLOv12n) + V4 | 65.01 | 72.65 | 81.30 | 68.31 | 943 |
 | TIR-JDE (YOLOv12n-P2) + selective FiLM | **65.08** | 72.66 | **81.38** | **68.46** | **907** |
 
-Stage 2 is the earlier large-model research configuration (YOLOv12l-P2, 960 px input). The final nano-based detector (1600 px input) with selective FiLM improves HOTA by 0.58 points and reduces ID switches by 17.1% compared with Stage 2 + V4; Stage 2 retains the highest MOTA. These are end-to-end system results, not an isolated comparison of detector architectures or computational efficiency.
+Stage 2 is the earlier large-model research configuration (YOLOv12l-P2, 960 px input). The final nano-based detector (1600 px input) with selective FiLM improves HOTA by 0.58 points and reduces ID switches by 17.1% compared with Stage 2 + V4; Stage 2 retains the highest MOTA. These are end-to-end system results, not an isolated comparison of detector architectures.
 
 Against ViA + Strong Baseline, TIR-JDE improved HOTA by 2.33 points and reduced ID switches by 71.2%.
 
