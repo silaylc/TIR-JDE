@@ -135,12 +135,15 @@ The final detector requires the compatible ViA YOLOv12 fork and its checkpoints;
 
 ## References and acknowledgements
 
-- [Strong Baseline / ViA — YOLOv12 + BoT-SORT + ReID](https://github.com/wish44165/YOLOv12-BoT-SORT-ReID)
-- [JDE](https://arxiv.org/abs/1909.12605)
-- [FiLM](https://arxiv.org/abs/1709.07871)
-- [BoT-SORT](https://arxiv.org/abs/2206.14651)
-- [Normalized Wasserstein Distance](https://arxiv.org/abs/2110.13389)
-- [OC-SORT](https://arxiv.org/abs/2203.14360)
-- [TrackEval](https://github.com/JonathonLuiten/TrackEval) and [HOTA](https://doi.org/10.1007/s11263-020-01375-2)
+These references cover the final system and alternative approaches reviewed during development. The [implementation notes](docs/final_system.md) describe which components the selected model uses.
 
-The project builds on these works and their released implementations. Third-party code and datasets retain their respective licenses.
+| Topic | Papers and resources |
+|---|---|
+| Thermal UAV tracking | [Strong Baseline](https://arxiv.org/abs/2503.17237) · [Dist-Tracker](https://openaccess.thecvf.com/content/CVPR2025W/Anti-UAV/html/Wang_Dist-Tracker_A_Small_Object-aware_Detector_and_Tracker_for_UAV_Tracking_CVPRW_2025_paper.html) · [PPTracker](https://mlanthology.org/cvprw/2025/qin2025cvprw-pptracker/) · [Edge-Aware](https://arxiv.org/abs/2607.12544) · [SiamSTA](https://openaccess.thecvf.com/content/ICCV2021W/AntiUAV/html/Huang_SiamSTA_Spatio-Temporal_Attention_Based_Siamese_Tracker_for_Tracking_UAVs_ICCVW_2021_paper.html) |
+| Identity embeddings and ReID | [JDE](https://arxiv.org/abs/1909.12605) · [FairMOT](https://arxiv.org/abs/2004.01888) · [YOLO11-JDE](https://arxiv.org/abs/2501.13710) · [MOTIP](https://arxiv.org/abs/2403.16848) · [Motion-Guided Multi-Offset ReID Readout](https://doi.org/10.3390/rs18183238) · [Context-Aware Identity Prediction](https://doi.org/10.3390/rs18132084) |
+| Degradation and feature conditioning | [FiLM](https://arxiv.org/abs/1709.07871) · [DASR](https://arxiv.org/abs/2104.00416) · [AirNet](https://openaccess.thecvf.com/content/CVPR2022/html/Li_All-in-One_Image_Restoration_for_Unknown_Corruption_CVPR_2022_paper.html) · [DTRDNet](https://doi.org/10.3390/s24196330) · [DAISOD](https://arxiv.org/abs/2608.09311) |
+| Motion, association and tracklets | [ByteTrack](https://arxiv.org/abs/2110.06864) · [BoT-SORT](https://arxiv.org/abs/2206.14651) · [OC-SORT](https://arxiv.org/abs/2203.14360) · [Normalized Wasserstein Distance (NWD)](https://arxiv.org/abs/2110.13389) · [Offline track relinking](https://arxiv.org/abs/2606.01694) |
+| Tracking evaluation | [HOTA](https://doi.org/10.1007/s11263-020-01375-2) · [TrackEval](https://github.com/JonathonLuiten/TrackEval) |
+| Code and data | [Strong Baseline / ViA implementation](https://github.com/wish44165/YOLOv12-BoT-SORT-ReID) · [Ultralytics YOLO11](https://github.com/ultralytics/ultralytics) · [RDMNet](https://github.com/xfwang23/RDMNet) · [Anti-UAV Challenge](https://anti-uav.github.io/) |
+
+Third-party code and datasets retain their respective licenses.
