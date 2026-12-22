@@ -1,0 +1,34 @@
+{
+  "name": "film_tie045_m20",
+  "selection_split": "BSB 16-sequence validation",
+  "tracker": {
+    "conf": 0.15,
+    "high": 0.1,
+    "low": 0.05,
+    "new": 0.6,
+    "buffer": 90,
+    "area": 4,
+    "c": 12.0,
+    "match": 0.85,
+    "alpha": 0.25,
+    "tiny": 0.015,
+    "akf_cmax": 0.95,
+    "cmc": "sparseOptFlow",
+    "cmc_min": 0.65,
+    "coast_k": 0,
+    "oru": true
+  },
+  "identity": {
+    "bank": "film",
+    "mode": "tie",
+    "strength": 0.45,
+    "margin": 0.2,
+    "area90": 262.37237548828125,
+    "warmup": 50,
+    "adaptive_r": false,
+    "dimension": 128
+  },
+  "post": {"link": 25, "gate": 1.0, "gap": 30, "smooth": 0.75},
+  "validation_hota": 84.75271517412013,
+  "selective_patch_sha256": "ffaf28083c5b82dd21831be1a25fbec1aaba12f7d54bb52078f4a6874ce5d142"
+}
