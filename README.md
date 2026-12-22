@@ -103,12 +103,22 @@ The MP4 files retain the full 360-frame comparison excerpts and original frame r
 
 The results below are measured tracking results from the completed evaluation on **all 98 BSB test sequences, comprising 74,537 frames**. The final checkpoint and tracker configuration were selected using the separate 16-sequence validation split. Test scoring uses TrackEval with combined-sequence HOTA (S0). The tables below are project-reported test-set results, and the official Codabench score is given above.
 
-| Method | HOTA ↑ | MOTA ↑ | IDF1 ↑ | AssA ↑ | IDSW ↓ |
-|---|---:|---:|---:|---:|---:|
-| ViA (YOLOv12n) + Strong Baseline | 62.75 | 70.67 | 77.10 | 64.48 | 3149 |
-| Stage 2 (YOLOv12l-P2) + V4 | 64.50 | **72.71** | 80.94 | 67.62 | 1094 |
-| ViA-P2 (YOLOv12n) + V4 | 65.01 | 72.65 | 81.30 | 68.31 | 943 |
-| TIR-JDE (YOLOv12n-P2) + selective FiLM | **65.08** | 72.66 | **81.38** | **68.46** | **907** |
+| Method | Source | HOTA ↑ | MOTA ↑ | IDF1 ↑ | AssA ↑ | IDSW ↓ |
+|---|---|---:|---:|---:|---:|---:|
+| ViA (YOLOv12n) + Strong Baseline | Reference | 62.75 | 70.67 | 77.10 | 64.48 | 3149 |
+| Stage 2 (YOLOv12l-P2) + V4 | **Ours** | 64.50 | **72.71** | 80.94 | 67.62 | 1094 |
+| ViA-P2 (YOLOv12n) + V4 | **Ours** | 65.01 | 72.65 | 81.30 | 68.31 | 943 |
+| TIR-JDE (YOLOv12n-P2) + selective FiLM | **Ours** | **65.08** | 72.66 | **81.38** | **68.46** | **907** |
+
+**Our contributions:**
+- **Stage 2** detector (YOLOv12l-P2)
+- **ViA-P2:** a P2 branch added to the ViA detector
+- **V4:** our custom tracker
+- **JDE identity head:** a lightweight alternative to a separate ReID model. It produces 128-D identity embeddings directly from detector features (plain JDE for the ablation, FiLM-conditioned in the final model).
+- **r (continuous reliability weighting):** a component we designed and tested. It is disabled in the final TIR-JDE.
+- **Selective FiLM** association (TIR-JDE)
+
+The ViA detector and the Strong Baseline belong to the reference work.
 
 **Lower-resolution inference.** Stage 2 (YOLOv12l-P2) + V4 ran at 960 px and scored 64.50 HOTA, **1.75 points above** ViA + Strong Baseline at 1600 px. Both the detector and tracker changed, so this comparison measures the complete systems. It does not establish a lower training cost. The final 1600 px TIR-JDE system gained a further 0.58 HOTA over Stage 2, which retained the highest MOTA.
 
