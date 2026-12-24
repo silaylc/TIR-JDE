@@ -12,9 +12,6 @@ Capstone research project
 
 ![TIR-JDE tracking output on T_12](docs/media/tir-jde-preview.gif)
 
-**TIR-JDE tracking output (T_12) — no identity switch in this excerpt**  
-[See the comparisons with the Strong Baseline](#qualitative-results)
-
 </div>
 
 ## Research highlights
