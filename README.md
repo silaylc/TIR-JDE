@@ -10,10 +10,10 @@ Capstone research project
 
 [Architecture](#final-architecture) · [Video demos](#qualitative-results) · [Benchmark](#results) · [Weights & tracker](#weights-and-tracker) · [Setup](#setup)
 
-![L_00 tracking comparison](docs/media/l00-preview.gif)
+![C_07 tracking comparison](docs/media/c07-preview.gif)
 
-**L_00 — Strong Baseline vs. ViA-P2 + V4 vs. TIR-JDE**  
-[Watch the full comparison (MP4)](docs/media/l00-comparison.mp4)
+**C_07 — Strong Baseline vs. TIR-JDE (red = identity switch)**  
+[Watch the full comparison (MP4)](docs/media/c07-comparison.mp4)
 
 </div>
 
@@ -47,41 +47,41 @@ The **Beyond Strong Baseline** competition is built on the 200 publicly availabl
 
 The videos illustrate selected tracking scenarios. Aggregate performance is evaluated on the complete test set, not just these examples. The same thermal footage is shown with method-specific track IDs; the HOTA and IDSW labels describe the entire sequence, not the displayed frame or clip. These examples are selected for visible improvements and are not a representative sample of all sequences.
 
-### L_00 — identity stability
+### C_07 — abrupt camera motion
 
-![L_00 three-way comparison and enlarged target](docs/media/l00-comparison.jpg)
+![C_07 comparison of Strong Baseline and TIR-JDE](docs/media/c07-comparison.jpg)
 
-| ViA + Strong Baseline | ViA-P2 + V4 | Final TIR-JDE |
-|:---:|:---:|:---:|
-| HOTA 56.42 · IDSW 105 | HOTA 65.75 · IDSW 57 | **HOTA 67.47 · IDSW 55** |
+| ViA + Strong Baseline | TIR-JDE |
+|:---:|:---:|
+| HOTA 50.70 · IDSW 281 | **HOTA 69.55 · IDSW 16** |
 
-[Watch the L_00 comparison video](docs/media/l00-comparison.mp4)
+When the camera moves abruptly, the targets jump by more than their own size (about 6 px) between two frames. 269 of the 281 Strong Baseline switches happen in such frames, while TIR-JDE keeps most identities. The video covers frames 196–555; a red box marks each identity switch for one second.
 
-### B_01 — crowded, ambiguous targets
+[Watch the C_07 comparison video](docs/media/c07-comparison.mp4)
 
-![B_01 tracking comparison with enlarged targets](docs/media/b01-comparison.jpg)
+### T_04 — 30 targets, zero identity switches
 
-| ViA + Strong Baseline | ViA-P2 + V4 | Final TIR-JDE |
-|:---:|:---:|:---:|
-| HOTA 75.89 · IDSW 7 | HOTA 75.01 · IDSW 7 | **HOTA 77.69 · IDSW 5** |
+![T_04 comparison of Strong Baseline and TIR-JDE](docs/media/t04-comparison.jpg)
 
-Relative to ViA-P2 + V4 (motion-only association), the final configuration improves HOTA by 2.68 points on this sequence.
+| ViA + Strong Baseline | TIR-JDE |
+|:---:|:---:|
+| HOTA 44.62 · IDSW 30 | **HOTA 51.66 · IDSW 0** |
 
-[Watch the B_01 comparison video](docs/media/b01-comparison.mp4)
+Thirty UAVs move in front of open sky and dense forest. TIR-JDE produces exactly 30 track IDs and no identity switch over all 750 frames, while the Strong Baseline produces 67 track IDs.
 
-### TF_06 — very small distant targets
+[Watch the T_04 comparison video](docs/media/t04-comparison.mp4)
 
-![TF_06 tracking comparison with enlarged targets](docs/media/tf06-comparison.jpg)
+### Landing_00 — cluttered street scene
 
-| ViA + Strong Baseline | ViA-P2 + V4 | Final TIR-JDE |
-|:---:|:---:|:---:|
-| HOTA 60.47 · IDSW 28 | HOTA 83.93 · IDSW 1 | **HOTA 83.93 · IDSW 1** |
+![Landing_00 comparison of Strong Baseline and TIR-JDE](docs/media/landing00-comparison.jpg)
 
-On TF_06, the final configuration matches ViA-P2 + V4 and does not improve on it.
+| ViA + Strong Baseline | TIR-JDE |
+|:---:|:---:|
+| HOTA 24.92 · IDSW 204 | **HOTA 33.73 · IDSW 20** |
 
-[Watch the TF_06 comparison video](docs/media/tf06-comparison.mp4)
+Small targets descend in front of windows, tree trunks and a hedge. This is a hard sequence: both systems find only about half of the target boxes, so HOTA stays low, but TIR-JDE makes about ten times fewer identity switches. The video covers frames 285–644.
 
-The MP4 files retain the full 360-frame comparison excerpts and original frame rate, re-encoded for repository distribution at 1920 pixels wide. The animated preview is a shorter, lower-resolution excerpt. Source: BSB test imagery ([Chen, Yu-Hsi, 2025](https://doi.org/10.5281/zenodo.16299533)); visualizations add tracking annotations, method labels and crops. 
+[Watch the Landing_00 comparison video](docs/media/landing00-comparison.mp4)
 
 ### BB1_00 — zero identity switches
 
@@ -90,6 +90,8 @@ The MP4 files retain the full 360-frame comparison excerpts and original frame r
 The Strong Baseline switches identities 17 times in this sequence, while TIR-JDE never does (**IDSW 17 → 0**). TIR-JDE also achieves a higher HOTA. The video covers all 750 frames and marks every identity switch.
 
 [Watch the BB1_00 comparison video](docs/media/bb1-00-comparison.mp4)
+
+C_07 and Landing_00 are 360-frame excerpts; T_04 and BB1_00 cover all 750 frames. The videos are re-encoded for repository distribution, and the animated preview is a shorter, lower-resolution excerpt. Source: BSB test imagery ([Chen, Yu-Hsi, 2025](https://doi.org/10.5281/zenodo.16299533)); visualizations add tracking annotations, method labels and crops.
 
 <a name="final-architecture"></a>
 
