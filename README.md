@@ -10,10 +10,10 @@ Capstone research project
 
 [Architecture](#final-architecture) · [Video demos](#qualitative-results) · [Benchmark](#results) · [Weights & tracker](#weights-and-tracker) · [Setup](#setup)
 
-![C_07 tracking comparison](docs/media/c07-preview.gif)
+![TIR-JDE tracking output on T_12](docs/media/tir-jde-preview.gif)
 
-**C_07 — Strong Baseline vs. TIR-JDE (red = identity switch)**  
-[Watch the full comparison (MP4)](docs/media/c07-comparison.mp4)
+**TIR-JDE tracking output (T_12) — no identity switch in this excerpt**  
+[See the comparisons with the Strong Baseline](#qualitative-results)
 
 </div>
 
@@ -91,7 +91,7 @@ The Strong Baseline switches identities 17 times in this sequence, while TIR-JDE
 
 [Watch the BB1_00 comparison video](docs/media/bb1-00-comparison.mp4)
 
-C_07 and Landing_00 are 360-frame excerpts; T_04 and BB1_00 cover all 750 frames. The videos are re-encoded for repository distribution, and the animated preview is a shorter, lower-resolution excerpt. Source: BSB test imagery ([Chen, Yu-Hsi, 2025](https://doi.org/10.5281/zenodo.16299533)); visualizations add tracking annotations, method labels and crops.
+C_07 and Landing_00 are 360-frame excerpts; T_04 and BB1_00 cover all 750 frames. The videos are re-encoded for repository distribution, and the animated preview at the top shows frames 460–555 of T_12 at reduced resolution. Source: BSB test imagery ([Chen, Yu-Hsi, 2025](https://doi.org/10.5281/zenodo.16299533)); visualizations add tracking annotations, method labels and crops.
 
 <a name="final-architecture"></a>
 
